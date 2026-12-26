@@ -1,0 +1,129 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "主程序更新清单的内层数据",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "kind",
+  "schema",
+  "channel",
+  "serial",
+  "issuedAt",
+  "expiresAt",
+  "version",
+  "tag",
+  "publishedAt",
+  "notes",
+  "assets",
+  "revoked"
+ ],
+ "properties": {
+  "kind": {
+   "const": "app"
+  },
+  "schema": {
+   "const": 1
+  },
+  "channel": {
+   "const": "stable"
+  },
+  "serial": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "issuedAt": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "expiresAt": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "version": {
+   "type": "string",
+   "pattern": "^(0|[1-9][0-9]{0,5})(\\.(0|[1-9][0-9]{0,5})){2}$"
+  },
+  "tag": {
+   "type": "string",
+   "pattern": "^v(0|[1-9][0-9]{0,5})(\\.(0|[1-9][0-9]{0,5})){2}$"
+  },
+  "publishedAt": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "notes": {
+   "type": "array",
+   "maxItems": 5,
+   "items": {
+    "type": "string",
+    "maxLength": 42
+   }
+  },
+  "assets": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "x64",
+    "arm64"
+   ],
+   "properties": {
+    "x64": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "name",
+      "size",
+      "sha256"
+     ],
+     "properties": {
+      "name": {
+       "type": "string",
+       "pattern": "^(?!\\.)[A-Za-z0-9_.-]{1,140}(?<!\\.)$"
+      },
+      "size": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 16777216
+      },
+      "sha256": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{64}$"
+      }
+     }
+    },
+    "arm64": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "name",
+      "size",
+      "sha256"
+     ],
+     "properties": {
+      "name": {
+       "type": "string",
+       "pattern": "^(?!\\.)[A-Za-z0-9_.-]{1,140}(?<!\\.)$"
+      },
+      "size": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 16777216
+      },
+      "sha256": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{64}$"
+      }
+     }
+    }
+   }
+  },
+  "revoked": {
+   "type": "array",
+   "maxItems": 200,
+   "items": {
+    "type": "string",
+    "pattern": "^(0|[1-9][0-9]{0,5})(\\.(0|[1-9][0-9]{0,5})){2}$"
+   }
+  }
+ }
+}

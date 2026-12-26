@@ -1,0 +1,443 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "商店目录的内层数据",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "kind",
+  "schema",
+  "channel",
+  "serial",
+  "issuedAt",
+  "expiresAt",
+  "top",
+  "categories",
+  "plugins",
+  "revoked"
+ ],
+ "properties": {
+  "kind": {
+   "const": "store"
+  },
+  "schema": {
+   "const": 2
+  },
+  "channel": {
+   "const": "stable"
+  },
+  "serial": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "issuedAt": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "expiresAt": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "top": {
+   "anyOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9-]{1,31}$"
+    }
+   ]
+  },
+  "categories": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 32,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "en"
+    ],
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 12
+     },
+     "en": {
+      "type": "string",
+      "maxLength": 24
+     }
+    }
+   }
+  },
+  "plugins": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 5000,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "category",
+     "author",
+     "name",
+     "desc",
+     "releases"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,31}$"
+     },
+     "category": {
+      "type": "string",
+      "maxLength": 12
+     },
+     "author": {
+      "type": "string",
+      "maxLength": 24
+     },
+     "name": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "zh"
+      ],
+      "properties": {
+       "zh": {
+        "type": "string",
+        "maxLength": 24
+       },
+       "en": {
+        "type": "string",
+        "maxLength": 24
+       }
+      }
+     },
+     "desc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "zh"
+      ],
+      "properties": {
+       "zh": {
+        "type": "string",
+        "maxLength": 40
+       },
+       "en": {
+        "type": "string",
+        "maxLength": 80
+       }
+      }
+     },
+     "releases": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+       "$ref": "#/$defs/release"
+      }
+     }
+    }
+   }
+  },
+  "revoked": {
+   "type": "array",
+   "maxItems": 5000,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "scope",
+     "sha256",
+     "reason"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,31}$"
+     },
+     "scope": {
+      "enum": [
+       "package",
+       "all"
+      ]
+     },
+     "sha256": {
+      "anyOf": [
+       {
+        "type": "null"
+       },
+       {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+       }
+      ]
+     },
+     "reason": {
+      "type": "string",
+      "maxLength": 80
+     }
+    }
+   }
+  }
+ },
+ "$defs": {
+  "release": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "source",
+    "api",
+    "minApp",
+    "permissions",
+    "capabilities",
+    "package",
+    "files",
+    "icon",
+    "preview"
+   ],
+   "properties": {
+    "version": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string",
+       "maxLength": 16
+      }
+     ]
+    },
+    "source": {
+     "anyOf": [
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "type",
+        "repo",
+        "ref"
+       ],
+       "properties": {
+        "type": {
+         "const": "legacy"
+        },
+        "repo": {
+         "const": "perfree/deskglaze-plugins"
+        },
+        "ref": {
+         "type": "string",
+         "pattern": "^[0-9a-f]{40}$"
+        }
+       }
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "type",
+        "repo",
+        "repositoryId",
+        "ownerId",
+        "tag",
+        "commit"
+       ],
+       "properties": {
+        "type": {
+         "const": "github-release"
+        },
+        "repo": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$"
+        },
+        "repositoryId": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "ownerId": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "tag": {
+         "type": "string",
+         "pattern": "^v(0|[1-9][0-9]{0,5})(\\.(0|[1-9][0-9]{0,5})){2}$"
+        },
+        "commit": {
+         "type": "string",
+         "pattern": "^[0-9a-f]{40}$"
+        }
+       }
+      }
+     ]
+    },
+    "api": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9999
+    },
+    "minApp": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string",
+       "pattern": "^(0|[1-9][0-9]{0,5})(\\.(0|[1-9][0-9]{0,5})){2}$"
+      }
+     ]
+    },
+    "permissions": {
+     "type": "array",
+     "maxItems": 6,
+     "items": {
+      "enum": [
+       "net",
+       "run",
+       "window",
+       "media",
+       "layer",
+       "layout"
+      ]
+     }
+    },
+    "capabilities": {
+     "type": "array",
+     "maxItems": 8,
+     "items": {
+      "enum": [
+       "js",
+       "run",
+       "external-open",
+       "control",
+       "replaces",
+       "search",
+       "theme",
+       "slot"
+      ]
+     }
+    },
+    "package": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "name",
+      "size",
+      "sha256"
+     ],
+     "properties": {
+      "name": {
+       "type": "string",
+       "pattern": "^(?!\\.)[A-Za-z0-9_.-]{1,140}(?<!\\.)$"
+      },
+      "size": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 25165824
+      },
+      "sha256": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{64}$"
+      }
+     }
+    },
+    "files": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 20,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "size",
+       "sha256"
+      ],
+      "properties": {
+       "name": {
+        "type": "string",
+        "pattern": "^(?!\\.)[A-Za-z0-9_.-]{1,140}(?<!\\.)$"
+       },
+       "size": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1048576
+       },
+       "sha256": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+       }
+      }
+     }
+    },
+    "icon": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "name",
+        "size",
+        "sha256"
+       ],
+       "properties": {
+        "name": {
+         "type": "string",
+         "pattern": "^(?!\\.)[A-Za-z0-9_.-]{1,140}(?<!\\.)$"
+        },
+        "size": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 65536
+        },
+        "sha256": {
+         "type": "string",
+         "pattern": "^[0-9a-f]{64}$"
+        }
+       }
+      }
+     ]
+    },
+    "preview": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "name",
+        "size",
+        "sha256"
+       ],
+       "properties": {
+        "name": {
+         "type": "string",
+         "pattern": "^(?!\\.)[A-Za-z0-9_.-]{1,140}(?<!\\.)$"
+        },
+        "size": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 409600
+        },
+        "sha256": {
+         "type": "string",
+         "pattern": "^[0-9a-f]{64}$"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

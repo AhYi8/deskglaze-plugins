@@ -1,0 +1,49 @@
+// 旧商店：已发布的 DeskGlaze 一直要用
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { gate } from '../tools/check-v1.mjs';
+import { parse, load } from '../tools/lib/legacy.mjs';
+import { repoFiles } from '../tools/catalog.mjs';
+import { Branch } from '../tools/lib/github.mjs';
+
+const { index, read } = repoFiles(), later = index.replace(/^time=(\d+)$/m, (_, t) => `time=${+t + 1}`);
+test('现在的清单：每个文件都与它记的提交一致', () => { assert.deepEqual(gate(index, null, read), []); assert.deepEqual(gate(later, index, read), []); });
+test('坏的候选清单都拦下', () => {
+  const no = (t, m, was = null) => assert.match(gate(t, was, read).join('\n'), m);
+  no(index, /time/, index);
+  no(later.replace(/^ref=.+$/m, 'ref=' + '0'.repeat(40)), /本地没有/);
+  no(later.replace(/(\[todo\][^[]*file=plugin\.ini\|)[0-9a-f]{4}/, '$10000'), /与清单不符/);
+  no(later.replace(/(\[todo\][^[]*file=)plugin\.ini/, '$1../plugin.ini'), /不合规/);
+  no(later.replace(/(\[todo\][^[]*file=plugin\.ini\|\w+\|)\d+/, '$11048577'), /不合规/);
+  no(later.replace(/^top=.+$/m, 'top=nope'), /不在清单里/);
+  no(later.replace(/^top=.+\n/m, ''), /推荐/, index);
+  no(later.replace(/\n\[todo\][^[]*/, '\n'), /todo 不见了/, index);
+  no(later.replaceAll('\n', '\r\n'), /LF/);
+  no('<html>404</html>', /不合规/); no('', /不合规/);
+});
+test('导入：一个不少，运行时用的图片也在包里', () => {
+  const x = parse(index), { plugins } = load(index, read);
+  assert.deepEqual(Object.keys(plugins), x.list.map(e => e.id));
+  const f = plugins.capybara.release.files.map(f => f.name);
+  assert.ok(f.includes('capy0.png') && !f.includes('icon.png'));
+  assert.equal(plugins.island.release.version, null);
+});
+test('dist-v1 分支：真的 Git，抢先提交时推不上去，历史都在', async t => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'dg-branch-')), git = (...a) => execFileSync('git', a, { stdio: 'pipe' }).toString().trim();
+  t.after(() => fs.rmSync(d, { recursive: true, force: true }));
+  const bare = path.join(d, 'o.git'); git('init', '-q', '--bare', bare);
+  const mk = n => { const p = path.join(d, n); git('init', '-q', p); git('-C', p, 'remote', 'add', 'origin', bare); return new Branch({ dir: p }); };
+  const a = mk('a'), b = mk('b');
+  assert.equal(await a.load(), null);
+  await a.save({ 'x.json': Buffer.from('1') }, '一');
+  assert.equal(String((await b.load())['x.json']), '1');
+  await a.save({ 'x.json': Buffer.from('2') }, '二');
+  await assert.rejects(b.save({ 'x.json': Buffer.from('3') }, '三'));
+  assert.equal(String((await b.load())['x.json']), '2');
+  assert.equal(git('-C', bare, 'rev-list', '--count', 'dist-v1'), '2');
+  await assert.rejects(new Branch({ dir: path.join(d, 'a'), remote: path.join(d, 'none') }).load());
+});

@@ -9,7 +9,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 核对旧清单要用到它记的那个提交
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: node tools/index.mjs
+      - run: node tools/check-v1.mjs
+      - run: node --test
+      - run: node tools/import-legacy.mjs --index index.txt --dry-run
+      - run: node tools/catalog.mjs --offline --dry-run

@@ -1,0 +1,71 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "维护者对某个版本的批准 policy/approvals/{id}/{version}.json",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "repositoryId",
+  "ownerId",
+  "tagCommit",
+  "version",
+  "packageSha256",
+  "iconSha256",
+  "previewSha256",
+  "capabilities",
+  "reviewedBy"
+ ],
+ "properties": {
+  "repositoryId": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "ownerId": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "tagCommit": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{40}$"
+  },
+  "version": {
+   "type": "string",
+   "pattern": "^(0|[1-9][0-9]{0,5})(\\.(0|[1-9][0-9]{0,5})){2}$"
+  },
+  "packageSha256": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "iconSha256": {
+   "anyOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    }
+   ]
+  },
+  "previewSha256": {
+   "anyOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    }
+   ]
+  },
+  "capabilities": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "reviewedBy": {
+   "type": "string",
+   "maxLength": 39
+  }
+ }
+}

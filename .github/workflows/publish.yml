@@ -1,12 +1,14 @@
-# 插件合并到 main 后，重新生成清单。清单里的文件地址固定到触发它的提交
+# 旧商店：插件合并到 main 后，重新生成清单。清单里的文件地址固定到触发它的提交
+# 所有已发布的 DeskGlaze 都读这份 index.txt，与新商店（catalog.yml）互不依赖，不需要 CNB 的凭据
 name: publish
 on:
   push:
     branches: [main]
-    paths: ["plugins/**", "top.txt", "tags.txt", "tools/**", ".github/workflows/publish.yml"]
+    paths: ["plugins/**", "top.txt", "tags.txt", "tools/index.mjs", "tools/check-v1.mjs", "tools/lib/**", "policy/v1-removed.json", ".github/workflows/publish.yml"]
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write
 concurrency: publish
 jobs:
   publish:
@@ -15,16 +17,31 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node tools/index.mjs "$(git rev-parse HEAD)"
-      - name: 提交清单
+      - name: 生成、核对、提交清单
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.txt
-          git commit -m "chore: 更新插件清单" || exit 0
-          git push
+          # 期间有人推送了就基于最新的重新生成，绝不强推
+          for i in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            cp index.txt "$RUNNER_TEMP/was.txt"
+            node tools/index.mjs "$(git rev-parse HEAD)"
+            node tools/check-v1.mjs index.txt --was "$RUNNER_TEMP/was.txt"
+            git add index.txt
+            if git diff --cached --quiet; then echo "没有变化"; exit 0; fi
+            git commit -qm "chore: 更新插件清单"
+            if git push; then exit 0; fi
+          done
+          echo "::error::推送失败"; exit 1
       - name: 刷新 jsDelivr 缓存
         run: curl -sf "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@main/index.txt" || true
+      # 机器人的提交不会触发别的工作流，这里叫一下新商店；叫不动也没关系，它每 3 小时会自己看
+      - name: 通知新商店
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run catalog.yml --ref main

@@ -1,0 +1,29 @@
+# 清单协议
+
+新版 DeskGlaze 用两份签名清单：主程序的 `app-v1.json`（在 deskglaze 仓库生成）和商店的 `index-v2.json`（本仓库生成）。旧版继续用 `index.txt`，两者互不影响。
+
+外层：`{"kid": 密钥编号, "payload": Base64 的 JSON, "signature": Base64 的 Ed25519 签名}`，只有这三项。
+
+签名的内容是 `DeskGlaze/1\n角色\n密钥编号\n` 接上解码后的 payload 原始字节。角色是 `app` 或 `store`，由读取的入口决定，不看文件里写了什么。先验签，再解析。
+
+内层的字段见 [schemas/](../schemas)。通用规则：
+
+| | app | store |
+| --- | --- | --- |
+| kind / schema | app / 1 | store / 2 |
+| 最大 | 256 KB | 8 MB |
+| 有效期 / 剩多少时续签 | 90 / 45 天 | 14 / 7 天 |
+
+- `serial` 只增不减。程序记住见过的最大序号：更小的不要，同一个序号内容不同就报错
+- 签发时间最多比本机晚 10 分钟；过期的只能看，不能据此安装
+- 清单里不写下载地址，只写文件名、大小和 SHA-256，地址由程序按固定的规则拼出来
+
+地址（`ORG` 是 CNB 的组织）：
+
+| | CNB | GitHub |
+| --- | --- | --- |
+| 目录 | `cnb.cool/ORG/deskglaze-plugins/-/releases/download/channel-v1/index-v2.json` | 本仓库 `dist-v1` 分支 |
+| 作者的插件 | `…/download/p-{id}-v{version}/{文件}` | 作者仓库的 Release |
+| 旧插件 | `…/download/legacy-{id}-{ref}/{文件}` | 本仓库 `{ref}` 提交里的 `plugins/{id}/{文件}`，逐个下载 |
+
+`tests/vectors.json` 是两边共用的样本，用的是测试密钥，正式程序不认。

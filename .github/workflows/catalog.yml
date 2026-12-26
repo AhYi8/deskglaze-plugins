@@ -1,0 +1,106 @@
+# 新商店的目录：收集作者发布的版本，核对后镜像到 CNB，签名并发布。维护说明见 docs/maintain.md
+# 收集作业会读第三方的包，所以没有任何凭据；发布作业只跑 main 上的工具，并把收集结果重新核对一遍
+name: catalog
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  push:
+    branches: [main]
+    paths: ["registry/**", "policy/**"]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 做什么
+        type: choice
+        options: [收集并发布, 只续签, 只补镜像, 预演]
+        default: 收集并发布
+      id:
+        description: 只看这个插件（可不填）
+      full:
+        description: 没有变化的也重新核对
+        type: boolean
+      init:
+        description: 第一次发布
+        type: boolean
+permissions:
+  contents: read
+# 同时只有一个在写，正在写的不取消
+concurrency:
+  group: catalog
+  cancel-in-progress: false
+env:
+  MODE: ${{ inputs.mode || '收集并发布' }}
+  ID: ${{ inputs.id }}
+  FULL: ${{ inputs.full }}
+  INIT: ${{ inputs.init }}
+jobs:
+  collect:
+    # 还没配置 CNB 时不运行，旧商店不受影响
+    if: github.ref == 'refs/heads/main' && vars.CNB_REPO != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: 收集
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          a=(--stage collect --out out)
+          [ "$MODE" = 只续签 ] && a+=(--renew)
+          [ "$MODE" = 只补镜像 ] && a+=(--mirror)
+          [ -n "$ID" ] && a+=(--id "$ID")
+          [ "$FULL" = true ] && a+=(--full)
+          [ "$INIT" = true ] && a+=(--init)
+          node tools/catalog.mjs "${a[@]}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: plan
+          path: out
+          retention-days: 1
+          if-no-files-found: error
+  publish:
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: store-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: plan
+          path: out
+      - name: 发布
+        env:
+          CNB_REPO: ${{ vars.CNB_REPO }}
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+          STORE_SIGNING_KEY_B64: ${{ secrets.STORE_SIGNING_KEY_B64 }}
+        run: |
+          a=(--stage publish --out out)
+          [ "$MODE" = 预演 ] && a+=(--dry-run)
+          [ "$MODE" = 只续签 ] && a+=(--renew)
+          [ "$MODE" = 只补镜像 ] && a+=(--mirror)
+          [ "$INIT" = true ] && a+=(--init)
+          node tools/catalog.mjs "${a[@]}"
+  # 公开仓库 60 天没有动静，GitHub 会停掉定时任务，目录 14 天后就过期。每次运行都重新启用一下自己
+  awake:
+    if: github.ref == 'refs/heads/main' && vars.CNB_REPO != ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/catalog.yml/enable"

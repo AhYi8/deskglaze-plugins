@@ -1,0 +1,82 @@
+// 静态检查一个插件：读清单、推导它能做什么。只读文字，从不运行插件里的任何东西。
+// index.mjs 是旧商店的检查，规则不变；这里的从严规则只用于作者自己仓库里发布的插件
+import path from 'node:path';
+import { NAME, ver } from './util.mjs';
+import { unpack } from './zip.mjs';
+
+export const PERMS = ['net', 'run', 'window', 'media', 'layer', 'layout'];
+/** 能力，按这个先后写进清单 */
+export const CAPS = ['js', 'run', 'external-open', 'control', 'replaces', 'search', 'theme', 'slot'];
+export const LIMIT = { zip: 8 << 20, total: 8 << 20, each: 1 << 20, most: 20 };
+const EXT = ['.jpg', '.ini', '.ps1', '.py', '.js', '.lua', '.txt', '.json', '.md', '.svg', '.png', '.ico'];
+/** Windows 把这些当设备，不管后面跟什么扩展名 */
+const DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i;
+/** 决定插件能做什么的键：写两遍或按语言分开写，不同版本的程序可能读出不同的结果 */
+const ONCE = ['version', 'api', 'js', 'run', 'permissions', 'slot', 'place', 'panel', 'control', 'replaces', 'search', 'timeout', 'memory'];
+
+/** 图片的 [扩展名, 宽, 高] */
+export function dims(b) {
+  if (b.length > 24 && b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return ['.png', b.readUInt32BE(16), b.readUInt32BE(20)];
+  if (b[0] === 0xFF && b[1] === 0xD8) for (let i = 2; i + 9 < b.length && b[i] === 0xFF;) { const m = b[i + 1]; if (m >= 0xC0 && m <= 0xCF && ![0xC4, 0xC8, 0xCC].includes(m)) return ['.jpg', b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + b.readUInt16BE(i + 2); }
+  return null;
+}
+/** 商店图片有什么问题；没有返回空 */
+export function picture(kind, name, b) {
+  const d = dims(b);
+  if (!d || d[0] !== path.extname(name)) return `${name} 不是有效的图片`;
+  const [, w, h] = d;
+  if (kind === 'icon' ? !(w === h && w >= 128 && w <= 512) : !(w === h * 2 && w >= 480 && w <= 1440)) return `${name} 尺寸不对：${w}×${h}`;
+  return b.length > (kind === 'icon' ? 64 : 400) * 1024 ? `${name} 太大` : '';
+}
+
+/** 清单的每一行：{ k 键, lang 语言, v 值 }，规则与 plugin.rs 的 parse_in 相同 */
+export function ini(b) {
+  const s = new TextDecoder('utf-8', { fatal: true }).decode(b);
+  return s.replace(/^\ufeff/, '').split(/\r?\n/).filter(l => !l.startsWith('#') && l.includes('=')).map(l => {
+    const i = l.indexOf('='), [k, ...c] = l.slice(0, i).trim().split('.');
+    return { k, lang: c.join('.'), v: l.slice(i + 1).trim() };
+  });
+}
+const perms = s => PERMS.filter(p => s.split(',').map(x => x.trim()).includes(p));
+
+/** 名称、说明、作者、版本、能力版本、权限、能力 */
+export function describe(lines) {
+  const get = (k, lang = '') => lines.find(l => l.k === k && l.lang === lang)?.v ?? '';
+  const has = k => lines.some(l => l.k === k && l.v && l.v !== '0');
+  // 网址、系统设置页和内置命令之外的都算打开程序；里面有变量的说不准，也算
+  const opens = lines.filter(l => ['menu', 'ui', 'island'].includes(l.k)).flatMap(l => [...l.v.matchAll(/(?:^|[\s|])open=("[^"]*"|\S+)/g)].map(m => m[1].replace(/"/g, '')));
+  const risky = opens.filter(o => o && !/^(https?:\/\/|ms-settings:|:)/i.test(o));
+  const on = { js: has('js'), run: has('run'), 'external-open': risky.length > 0, control: has('control'), replaces: has('replaces'), search: has('search'), theme: lines.some(l => l.k.startsWith('look_')), slot: has('slot') };
+  const t = k => ({ zh: get(k), ...(get(k, 'en') ? { en: get(k, 'en') } : {}) });
+  return { name: t('name'), desc: t('desc'), author: get('author'), tag: get('tag'), version: get('version'), api: /^\d{1,4}$/.test(get('api')) ? Number(get('api')) : 0, permissions: perms(get('permissions')), capabilities: CAPS.filter(c => on[c]), entry: { js: get('js'), run: get('run') }, risky };
+}
+
+/** 检查作者发布的安装包。返回 { errs 不合规的, files, meta } */
+export function inspect(id, version, zip) {
+  const errs = [], bad = m => { errs.push(m); };
+  if (zip.length > LIMIT.zip) return { errs: ['安装包超过 8 MB'] };
+  let files; try { files = unpack(zip, LIMIT); } catch (e) { return { errs: [e.message] }; }
+  for (const { name } of files) {
+    if (!NAME.test(name) || DEVICE.test(name)) bad(`${name}：文件名不行。只能放在最外层，用字母、数字、-、_ 和 .`);
+    else if (!EXT.includes(path.extname(name).toLowerCase())) bad(`${name}：不支持这种文件`);
+  }
+  const m = files.find(f => f.name === 'plugin.ini');
+  if (!m) return { errs: [...errs, '最外层没有 plugin.ini'] };
+  let lines; try { lines = ini(m.data); } catch { return { errs: [...errs, 'plugin.ini 必须是 UTF-8 编码'] }; }
+  for (const k of ONCE) { const v = lines.filter(l => l.k === k); if (v.length > 1 || v.some(l => l.lang)) bad(`${k}= 只能写一次，也不能分语言写`); }
+  const d = describe(lines), raw = k => lines.find(l => l.k === k)?.v ?? '';
+  for (const k of ['name', 'desc', 'author']) if (!raw(k)) bad(`缺少 ${k}=`);
+  for (const [k, n, t] of [['name', 24, d.name.zh], ['name.en', 24, d.name.en], ['desc', 40, d.desc.zh], ['desc.en', 80, d.desc.en], ['author', 24, d.author]]) if ([...(t ?? '')].length > n) bad(`${k} 最多 ${n} 个字`);
+  if (!ver(d.version) || d.version.length > 16) bad('version 要写成 1.2.0 这样的三段');
+  else if (d.version !== version) bad(`version=${d.version} 与标签 v${version} 不一致`);
+  if (!/^[1-9]\d{0,3}$/.test(raw('api'))) bad('要写 api=，如 api=4');
+  const odd = raw('permissions').split(',').map(s => s.trim()).filter(p => p && !PERMS.includes(p));
+  if (odd.length) bad(`没有 ${odd.join('、')} 这种权限`);
+  if (!['text', 'run', 'js', 'icon', 'cover', 'value', 'ui'].some(raw)) bad('至少要有 text、run、js、icon、cover、value 中的一项');
+  const js = d.entry.js;
+  if (js && (!js.endsWith('.js') || !files.some(f => f.name === js))) bad(`js=${js}：安装包里没有这个 .js 文件`);
+  if (d.capabilities.some(c => ['js', 'control', 'replaces', 'search', 'theme'].includes(c)) && d.api < 4) bad('用了 js=、control=、replaces=、search= 或 look_，要写 api=4');
+  if (d.permissions.some(p => ['layer', 'layout'].includes(p)) && d.api < 5) bad('用了 layer、layout 权限，要写 api=5');
+  if (lines.some(l => /^(flash|opt)_/.test(l.k))) bad('flash_、opt_ 只有官方的灵动岛能用');
+  return { errs, files, meta: d };
+}
