@@ -1,4 +1,4 @@
-﻿param([string]$city = '')
+﻿param([string]$city = '', [string]$unit = 'C')
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
@@ -19,7 +19,7 @@ if (!$spot -or $spot.city -ne $city -or $spot.lang -ne $env:DESKGLAZE_LANG) {
     $spot | ConvertTo-Json | Set-Content $save -Encoding UTF8
 }
 $u = 'https://api.open-meteo.com/v1/forecast?latitude={0}&longitude={1}' -f $spot.lat.ToString($inv), $spot.lon.ToString($inv)
-$w = Invoke-RestMethod ($u + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day&hourly=temperature_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=6') -TimeoutSec 12
+$w = Invoke-RestMethod ($u + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day&hourly=temperature_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=6' + $(if ($unit -eq 'F') { '&temperature_unit=fahrenheit' })) -TimeoutSec 12
 
 function Name($c) {
     if (!$zh) {
@@ -39,7 +39,8 @@ function Name($c) {
 function T($v) { '{0}°' -f [math]::Round($v) }
 $c = $w.current; $d = $w.daily
 $icon = 'w' + $c.weather_code + $(if ($c.is_day) { '' } else { 'n' })
-"$(T $c.temperature_2m) $(Name $c.weather_code)"
+# 顶栏上带单位；面板里数字多，只写「°」
+"$(T $c.temperature_2m)$(if ($unit -eq 'F') { 'F' } else { 'C' }) $(Name $c.weather_code)"
 '==='
 $place = $spot.name -replace '[|"]'
 "title $place | right=`"$(if ($zh) { "$($c.time.Substring(11)) 更新" } else { "Updated $($c.time.Substring(11))" })`" act=refresh"
