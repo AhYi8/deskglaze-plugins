@@ -57,11 +57,14 @@ export class Cnb {
     // 刚覆盖时可能还读到旧的，等一等
     for (let i = 0; ; i++) { const b = await this.read(tag, name).catch(() => null); if (b && sha(b) === sha(data)) return true; if (i >= 4) throw new Fail(`${tag}/${name} 传上去了，但不登录读回来的内容不对`, 502); await new Promise(r => setTimeout(r, this.pause * (i + 1))); }
   }
-  /** 确认地址会带着令牌去请求，必须是这个仓库、这个发布的确认接口 */
+  /** 确认时要带令牌，所以不直接用 CNB 给的地址：只取出 upload_token 和 asset_path，其余用自己的，令牌只会发到这个仓库、这个发布的接口 */
   confirm(s, id) {
-    const u = new URL(s, API);
-    if (u.origin !== API || u.username || !u.pathname.startsWith(`${this.root}/${id}/asset-upload-confirmation/`) || /%2e|%2f|\/\.\.?\//i.test(u.pathname)) throw new Fail('CNB 给的确认地址不对，已停止', 403);
-    u.searchParams.set('ttl', '0');
-    return u.href;
+    let u; try { u = new URL(s, API); } catch { throw new Fail('CNB 给的确认地址不对，已停止', 403); }
+    const [, token, file] = u.pathname.match(/\/asset-upload-confirmation\/([^/]+)\/(.+)$/) ?? [];
+    let ok = false;
+    try { ok = !!file && [token, ...file.split('/')].every(x => !decodeURIComponent(x).split(/[\\/]/).some(y => y === '.' || y === '..')); } catch { /* 编码不对 */ }
+    // 只说格式，不写出其中的凭据
+    if (!ok) throw new Fail(`CNB 给的确认地址不对，已停止（${u.host} ${u.pathname.split('/').map(x => /^[a-z-]{1,30}$/.test(x) ? x : x && '*').join('/')}）`, 403);
+    return `${API}${this.root}/${id}/asset-upload-confirmation/${token}/${file}?ttl=0`;
   }
 }

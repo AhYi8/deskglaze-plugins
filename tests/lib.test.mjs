@@ -121,9 +121,15 @@ test('CNB：临时故障会重试，没权限不会当成没有', async () => {
   await assert.rejects(new Cnb({ repo: 'ORG/x', token: 'bad', fetch: w.fetch, pause: 1 }).put('v1', 'c', Buffer.from('c')), /401/);
 });
 test('CNB：确认地址不对就停，令牌不会发出去', async () => {
-  for (const v of ['https://evil.example/x', 'https://api.cnb.cool/ORG/other/-/releases/r1/asset-upload-confirmation/t/x', 'https://api.cnb.cool/ORG/x/-/releases/r1/asset-upload-confirmation/%2e%2e/x', '//evil.example/a']) {
+  for (const v of ['https://evil.example/x', 'https://api.cnb.cool/ORG/x/-/releases/r1/asset-upload-confirmation/t', 'https://api.cnb.cool/ORG/x/-/releases/r1/asset-upload-confirmation/t/a%2f%2e%2e%2fx', 'https://api.cnb.cool/ORG/x/-/releases/r1/asset-upload-confirmation/t/%zz', '//evil.example/a']) {
     const w = new World(); w.verify = v;
     await assert.rejects(cnb(w).put('v1', 'a', Buffer.from('a')), /确认地址/);
     assert.equal(w.count('upload.example.com'), 0);
   }
+  // 出错时不写出凭据
+  assert.throws(() => cnb(new World()).confirm('https://api.cnb.cool/a/asset-upload-confirmation/SECRET123', 'r1'), e => !e.message.includes('SECRET123'));
+});
+test('CNB：确认时只用自己的地址，别的主机和仓库都不会收到令牌', () => {
+  const c = cnb(new World()), want = 'https://api.cnb.cool/ORG/x/-/releases/r1/asset-upload-confirmation/tok/ORG/x/a%20b.zip?ttl=0';
+  for (const v of ['https://evil.example/asset-upload-confirmation/tok/ORG/x/a%20b.zip?ttl=9', 'https://cnb.cool/ORG/other/-/releases/r9/asset-upload-confirmation/tok/ORG/x/a%20b.zip', '/x/asset-upload-confirmation/tok/ORG/x/a%20b.zip']) assert.equal(c.confirm(v, 'r1'), want);
 });
