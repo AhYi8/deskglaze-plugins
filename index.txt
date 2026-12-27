@@ -1,6 +1,6 @@
 # 自动生成，不要手改
-ref=6bd54a45663e1633a533bd710adae151333ad4ed
-time=1798344774
+ref=c149440c529db607fa001c1b17b6b5e6cea82859
+time=1798344811
 top=island
 tag=系统
 tag.en=System
@@ -38,10 +38,10 @@ desc.en=Hosts Argus native taskbar monitor window in the top bar
 author=AhYi8
 tag=系统
 run=1
-version=1.0.0
+version=1.0.1
 api=6
 icon=icon.png|7fdd8b313c24d62a0c3a187a9b2f50450a04eaab8e33bcb5dad76e5592259d4f|14383
-file=plugin.ini|a83bda1b58778b4cff3f783cba24a387858e57ca1246f35f666e677b47065c44|433
+file=plugin.ini|75e1e6fcd41c670ffa53b9159fceda2049d11b0d99e3712e971d80fcdbcaa33f|433
 file=reattach.ps1|524277461b01f7ac13180335166bcd8cb1eac5a802ccb47250c16ed4793a4bba|7760
 
 [ask-ai]
