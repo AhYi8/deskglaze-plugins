@@ -1,0 +1,19 @@
+# 自动生成，不要手改
+ref=444622feac101903d66c46a1ff8f8b3221377b74
+time=1798342185
+
+[whitesur-icons]
+name=WhiteSur 图标包
+desc=macOS 风格的圆角图标，换掉系统应用和常用软件的图标，共 238 个
+name.en=WhiteSur icons
+desc.en=macOS-style rounded icons for Windows and popular apps, 238 in total
+author=WhiteSur、Papirus、perfree
+tag=主题
+version=1.0.0
+api=6
+icon=icon.png|77f136465f27b66cc961c4c119da2a7d476910861df0d640e264bf25a1bf38d5|31734
+preview=preview.jpg|87b265115e47860ca83e88916d0aa560bcfa3ea057a5f4851c2e40fcbc3c9dfb|44144
+file=LICENSE.txt|8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903|35147
+file=NOTICE.txt|b445839f4d3f49e682857fe02b0677a9f336592b6b2d2fe3d22de2dcf66f24f9|964
+file=icons.zip|b81f630e779b6e6365bb314d9431f930337bf39f3b30fb5371c9ec83131dac96|4649911
+file=plugin.ini|1c2e9220eb0f45864e56fb293a77df82ca64ce18f1fbff15b36be4460cb75945|16176
