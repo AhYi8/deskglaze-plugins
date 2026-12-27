@@ -1,9 +1,7 @@
 // Arke Integration API v1 adapter.
-// Search runs over Arke's local single-instance message-mode named pipe (`\\.\pipe\arke.<session>.<user>`),
-// because Arke intentionally does not answer `search` over WM_COPYDATA (to avoid blocking its UI thread).
-// `openAll` also uses the pipe's native `search` command first, so it never needs `arke.exe` in PATH.
-const ARKE_CLASS = 'ArkeWindow';
-const ARKE_DW = 0x454B5241;
+// Search, openAll, and reveal run over Arke's local single-instance message-mode named pipe
+// (`\\.\pipe\arke.<session>.<user>`), so they work even when Arke is minimized to the tray
+// with no ArkeWindow HWND open, and never need `arke.exe` in PATH.
 const TYPE_QUERY = {
   docs: 'type:document',
   images: 'type:image',
@@ -128,22 +126,28 @@ const provider = {
     };
   },
   async reveal(item) {
-    if (item.dir && item.name) {
-      try {
-        const res = await desk.ipc.copyData({
-          class: ARKE_CLASS,
-          dwData: ARKE_DW,
-          replyDwData: ARKE_DW,
-          text: JSON.stringify({ v: 1, cmd: 'open', path: item.dir, select: [item.name] }),
-          timeout: 800,
-        });
-        if (res.replied) {
-          const data = JSON.parse(res.text || '{}');
-          if (data && data.ok) return;
+    if (!helpers.isLocalPath(item.path)) return false;
+    const req = item.dir && item.name
+      ? { v: 1, cmd: 'open', path: item.dir, select: [item.name] }
+      : { v: 1, cmd: 'open', path: item.path };
+    try {
+      // Single-instance pipe handles `open` even when Arke is minimized to the tray (no ArkeWindow HWND).
+      const res = await askPipe(['api', JSON.stringify(req)], 1500, false);
+      if (res.found && !res.ok && res.error === 5) return false;
+      if (res.ok && res.text) {
+        const data = JSON.parse(res.text);
+        if (data && data.ok) return true;
+        if (data && data.error && data.error.code === 'not_found') return false;
+      }
+      if (!res.found) {
+        const exe = await helpers.resolveExe(exeCfg);
+        if (exe) {
+          desk.open(exe, `--api ${helpers.quoteArg(JSON.stringify(req))}`);
+          return true;
         }
-      } catch {}
-    }
-    helpers.revealExplorer(item.path);
+      }
+    } catch {}
+    return false;
   },
   async openAll(query, kind) {
     const effective = buildQuery(query, kind);

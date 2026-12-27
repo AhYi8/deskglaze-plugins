@@ -95,10 +95,17 @@ function mentionsHardNoise(qLow) {
 }
 
 const exeCache = Object.create(null);
+const exeMiss = Object.create(null);
+const EXE_MISS_TTL = 60 * 1000;
 async function resolveExe(cfg) {
   const strip = s => String(s ?? '').trim().replace(/^"|"$/g, '').replace(/[\r\n\0]/g, '');
   const custom = strip(desk.settings[cfg.settingKey]);
-  if (custom) return custom;
+  if (custom) {
+    delete exeMiss[cfg.storageKey];
+    return custom;
+  }
+  const missAt = exeMiss[cfg.storageKey];
+  if (missAt && Date.now() - missAt < EXE_MISS_TTL) return '';
   const check = async candidate => {
     if (!candidate) return '';
     try {
@@ -128,11 +135,13 @@ async function resolveExe(cfg) {
   try {
     const out = strip((await desk.run(`powershell.exe -NoProfile -Command "${ps}"`, { timeout: 8 })).split(/\r?\n/)[0]);
     if (out) {
+      delete exeMiss[cfg.storageKey];
       exeCache[cfg.storageKey] = out;
       desk.storage.set(cfg.storageKey, out);
       return out;
     }
   } catch {}
+  exeMiss[cfg.storageKey] = Date.now();
   return '';
 }
 
@@ -677,8 +686,9 @@ desk.on('act', async ({ act, text }) => {
     const [, rawSeq, rawIdx] = act.split(':');
     if (Number(rawSeq) !== seq) return;
     const item = hits[Number(rawIdx)];
-    const p = activeId ? providers[activeId] : providers[backendOrder()[0]];
-    if (item && p) p.reveal(item);
+    if (!item || !isLocalPath(item.path)) return;
+    const handled = await providers.arke.reveal(item);
+    if (!handled) helpers.revealExplorer(item.path);
   } else if (act.startsWith('start:')) {
     const id = act.slice(6);
     const p = providers[id];
