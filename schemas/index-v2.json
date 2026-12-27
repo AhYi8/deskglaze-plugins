@@ -294,7 +294,7 @@
     },
     "permissions": {
      "type": "array",
-     "maxItems": 6,
+     "maxItems": 7,
      "items": {
       "enum": [
        "net",
@@ -302,7 +302,8 @@
        "window",
        "media",
        "layer",
-       "layout"
+       "layout",
+       "ipc"
       ]
      }
     },

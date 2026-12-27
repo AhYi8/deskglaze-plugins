@@ -168,6 +168,7 @@ const providers = {
 };
 
 let seq = 0;
+let hitsSeq = 0;
 let query = '';
 let lastTrimmed = '';
 let busy = false;
@@ -523,7 +524,7 @@ function render() {
         sub: trimDir(h.dir),
         right: h.isDir ? (zh ? '文件夹' : 'Folder') : fmtSize(h.size),
         aux_icon: 'E838',
-        aux_act: `reveal:${seq}:${i}`,
+        aux_act: `reveal:${hitsSeq}:${i}`,
         copy: h.path,
       };
       if (isLocalPath(h.path)) row.open = h.path;
@@ -536,7 +537,8 @@ function render() {
   if (active) {
     const countLabel = total > 0 ? (!exactTotal && more ? `${total}+` : `${total}`) : '';
     ui.push({ tag: 'line' });
-    ui.push({
+    const partialSort = active.id === 'arke' && more && curSort !== 'smart';
+    const openAllRow = {
       tag: 'row',
       icon: 'E8A7',
       text: zh
@@ -544,7 +546,13 @@ function render() {
         : `View all in ${active.name}${countLabel ? ` (${countLabel})` : ''}`,
       dim: true,
       act: 'open_all',
-    });
+    };
+    if (partialSort) {
+      openAllRow.sub = zh
+        ? 'Arke 接口暂不支持服务端排序，当前仅在返回窗口内排序'
+        : 'Arke API has no server-side sort; sorted within the fetched window only';
+    }
+    ui.push(openAllRow);
   }
 
   desk.panel(ui);
@@ -561,6 +569,7 @@ async function runSearch(raw) {
     state = 'idle';
     stateMsg = '';
     hits = [];
+    hitsSeq = mySeq;
     total = 0;
     exactTotal = true;
     more = false;
@@ -588,6 +597,7 @@ async function runSearch(raw) {
       state = 'ok';
       stateMsg = '';
       hits = processHits(res.hits, q, limit);
+      hitsSeq = mySeq;
       total = res.total;
       exactTotal = res.exactTotal !== false;
       more = !!res.more;
@@ -606,6 +616,7 @@ async function runSearch(raw) {
   state = last?.status || 'error';
   stateMsg = String(last?.message ?? last?.error ?? '');
   hits = [];
+  hitsSeq = mySeq;
   total = 0;
   exactTotal = true;
   more = false;
@@ -623,6 +634,7 @@ function handleLaunchError(p, res, mySeq) {
 
 desk.on('show', () => {
   seq += 1;
+  hitsSeq = seq;
   syncFromSettings(true);
   query = '';
   lastTrimmed = '';
@@ -631,6 +643,7 @@ desk.on('show', () => {
   stateMsg = '';
   notice = '';
   hits = [];
+  hitsSeq = mySeq;
   total = 0;
   exactTotal = true;
   more = false;
@@ -684,7 +697,7 @@ desk.on('act', async ({ act, text }) => {
     handleLaunchError(p, res, mySeq);
   } else if (act.startsWith('reveal:')) {
     const [, rawSeq, rawIdx] = act.split(':');
-    if (Number(rawSeq) !== seq) return;
+    if (Number(rawSeq) !== hitsSeq) return;
     const item = hits[Number(rawIdx)];
     if (!item || !isLocalPath(item.path)) return;
     const handled = await providers.arke.reveal(item);

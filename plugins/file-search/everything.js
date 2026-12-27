@@ -32,6 +32,7 @@ function className() {
 function hasExplicitExt(qLow) {
   if (/(^|\s)ext:/i.test(qLow)) return true;
   // Require a non-digit before the dot or non-digit extension so version tokens like "v1.0" do not disable noise filtering.
+  if (/\*\.[a-z][a-z0-9]{0,7}\b/i.test(qLow)) return true;
   return /(^|[\s"'\\/*?])[^\s"'\\/*?]+\.(?!\d+\b)[a-z0-9]{1,8}\b/i.test(qLow);
 }
 
