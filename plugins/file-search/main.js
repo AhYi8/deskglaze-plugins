@@ -643,7 +643,6 @@ desk.on('show', () => {
   stateMsg = '';
   notice = '';
   hits = [];
-  hitsSeq = mySeq;
   total = 0;
   exactTotal = true;
   more = false;
