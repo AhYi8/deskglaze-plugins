@@ -534,7 +534,7 @@ function render() {
         aux_act: `reveal:${hitsSeq}:${i}`,
         copy: h.path,
       };
-      if (previewer.enabled() && isLocalPath(h.path)) row.preview_act = `preview:${seq}:${i}`;
+      if (previewer.enabled() && isLocalPath(h.path)) row.preview_act = `preview:${hitsSeq}:${i}`;
       if (isLocalPath(h.path)) row.open = h.path;
       ui.push(row);
     });
@@ -743,14 +743,14 @@ desk.on('act', async ({ act, text }) => {
     if (!handled) helpers.revealExplorer(item.path);
   } else if (act.startsWith('preview:')) {
     const [, rawSeq, rawIdx] = act.split(':');
-    if (Number(rawSeq) !== seq) return;
+    if (Number(rawSeq) !== hitsSeq) return;
     const item = hits[Number(rawIdx)];
     if (!item || !isLocalPath(item.path)) return;
-    const mySeq = seq;
+    const mySeq = hitsSeq;
     let res;
     try { res = await previewer.toggle(item.path); }
     catch { res = { ok: false, error: 'error' }; }
-    if (mySeq !== seq) return;
+    if (mySeq !== hitsSeq) return;
     if (res.ok) {
       if (previewOpen && previewFile === item.path) {
         previewOpen = false;
@@ -769,7 +769,7 @@ desk.on('act', async ({ act, text }) => {
   } else if (act === 'sel') {
     if (!previewOpen || !text || !text.startsWith('preview:')) return;
     const [, rawSeq, rawIdx] = text.split(':');
-    if (Number(rawSeq) !== seq) return;
+    if (Number(rawSeq) !== hitsSeq) return;
     const item = hits[Number(rawIdx)];
     if (!item || !isLocalPath(item.path)) return;
     previewFile = item.path;
