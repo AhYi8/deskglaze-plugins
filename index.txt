@@ -1,6 +1,6 @@
 # 自动生成，不要手改
-ref=8a1040d1bbe570199740310fc965bb10421626fa
-time=1798377464
+ref=75a4347e64463185ccfb042549f763ce41a14037
+time=1798383391
 top=island
 tag=效率
 tag.en=Productivity
@@ -213,6 +213,21 @@ icon=icon.png|b7ace06c427c339e4b23492f42499260b0033754548ec39bb0660d21179c0528|3
 preview=preview.jpg|d91104c062c8f190732844440e510555e019615fd7d12b1b10535436596447c1|27764
 file=docker.ps1|7f476598811bb27ea7f5e83749b94f418d83d71cf03c859a435193ed5c44a454|8146
 file=plugin.ini|cccc6048e7857cd1b8d8712810f0a23aa2737dc1c9a881fbc48b74fefa45353c|569
+
+[file-search]
+name=文件搜索
+desc=通过 Arke 或 Everything 即时搜索本机文件
+name.en=File search
+desc.en=Instant local file search powered by Arke or Everything
+author=AhYi8
+tag=效率
+version=1.0.0
+api=7
+permissions=ipc,run
+file=arke.js|9126df34788a15d9b5eb57c323eed7e5aa6738640967b7168c867a47cdf0518c|6093
+file=everything.js|936565b5d5d76a73e0f5dc82039830a58ee49f64e4cb168d661bf453a9ad12f4|7418
+file=main.js|aa14a861eaa005e9cedadde59ff0f46897add803aa164433afbc626d528e69f3|24965
+file=plugin.ini|7aacf119e3d2d9246537e2496d9893bb4a06e64777b8dadbd3f06336dffe4758|1839
 
 [github]
 name=GitHub 仓库动态
