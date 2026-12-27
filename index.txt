@@ -1,6 +1,6 @@
 # 自动生成，不要手改
-ref=8f218f0a43360d2838f59df32d4bc0f4614e14e6
-time=1798338475
+ref=766519611c9a0387af3deaaaf402b0e3e953b858
+time=1798340506
 top=island
 tag=系统
 tag.en=System
@@ -329,7 +329,7 @@ author=perfree
 tag=系统
 icon=icon.png|984b5225eb4e5ca6333900aea25095d0dbf56ca9a09a9ae046600d43ccd7153c|4496
 preview=preview.jpg|cef861ef293e0224b9d1d56dce96d6db37c646105506771892cde3de1961934d|17492
-file=plugin.ini|09a2bd6519badb6ab24bb99e4d95fa3579dd8e0277262eee2d845b0a0edd802f|640
+file=plugin.ini|8785e0d8b5c137dad2298e5d175266b7d7d428d509686183f24725eb521ba5d8|777
 
 [pomodoro]
 name=番茄钟
