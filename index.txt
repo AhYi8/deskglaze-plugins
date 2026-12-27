@@ -1,6 +1,6 @@
 # 自动生成，不要手改
-ref=26096597f1f6f6444f1785b0137fb068025683f8
-time=1798344482
+ref=6bd54a45663e1633a533bd710adae151333ad4ed
+time=1798344774
 top=island
 tag=系统
 tag.en=System
@@ -39,8 +39,9 @@ author=AhYi8
 tag=系统
 run=1
 version=1.0.0
+api=6
 icon=icon.png|7fdd8b313c24d62a0c3a187a9b2f50450a04eaab8e33bcb5dad76e5592259d4f|14383
-file=plugin.ini|9c865fbe4ab3531017e9273000e4259528c4c04d559c47bb2674b7f352f7baa0|427
+file=plugin.ini|a83bda1b58778b4cff3f783cba24a387858e57ca1246f35f666e677b47065c44|433
 file=reattach.ps1|524277461b01f7ac13180335166bcd8cb1eac5a802ccb47250c16ed4793a4bba|7760
 
 [ask-ai]
