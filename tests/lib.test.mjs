@@ -120,6 +120,13 @@ test('CNB：临时故障会重试，没权限不会当成没有', async () => {
   assert.equal(await cnb(w).put('v1', 'b', Buffer.from('b')), true);
   await assert.rejects(new Cnb({ repo: 'ORG/x', token: 'bad', fetch: w.fetch, pause: 1 }).put('v1', 'c', Buffer.from('c')), /401/);
 });
+test('CNB：刚建好的发布暂时 404 会再试，一直 404 就报错', async () => {
+  const w = new World();
+  w.fail('asset-upload-url', 404, 2);
+  assert.equal(await cnb(w).put('v1', 'a', Buffer.from('a')), true);
+  w.fail('asset-upload-url', 404, 9);
+  await assert.rejects(cnb(w).put('v1', 'b', Buffer.from('b')), /404/);
+});
 test('CNB：确认地址不对就停，令牌不会发出去', async () => {
   for (const v of ['https://evil.example/x', 'https://api.cnb.cool/ORG/x/-/releases/r1/asset-upload-confirmation/t', 'https://api.cnb.cool/ORG/x/-/releases/r1/asset-upload-confirmation/t/a%2f%2e%2e%2fx', 'https://api.cnb.cool/ORG/x/-/releases/r1/asset-upload-confirmation/t/%zz', '//evil.example/a']) {
     const w = new World(); w.verify = v;

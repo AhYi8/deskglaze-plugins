@@ -52,7 +52,9 @@ export class Cnb {
       // 可能其实已经传上去了：先读回来看，确实没有再传
       const now = await this.read(tag, name).catch(() => null);
       if (now && sha(now) === sha(data)) break;
-      if (i >= 2 || !(e.status === 0 || e.status === 429 || e.status >= 500)) throw e;
+      // 刚建好的发布，CNB 偶尔要过一会儿才认得，这时是 404
+      if (i >= 2 || !(e.status === 0 || e.status === 404 || e.status === 429 || e.status >= 500)) throw e;
+      await new Promise(r => setTimeout(r, this.pause * 2 ** i));
     }
     // 刚覆盖时可能还读到旧的，等一等
     for (let i = 0; ; i++) { const b = await this.read(tag, name).catch(() => null); if (b && sha(b) === sha(data)) return true; if (i >= 4) throw new Fail(`${tag}/${name} 传上去了，但不登录读回来的内容不对`, 502); await new Promise(r => setTimeout(r, this.pause * (i + 1))); }
