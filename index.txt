@@ -1,6 +1,6 @@
 # 自动生成，不要手改
-ref=c05ac00d09e775a263b349330545238f4ac309d3
-time=1798344419
+ref=d0dd47bc4a50a56ae60a030a75896ac7513bf891
+time=1798344463
 top=island
 tag=系统
 tag.en=System
@@ -29,6 +29,19 @@ icon=icon.png|322ec922313639faf7acc2bfb585d2b1e82f8bb06baa4ca93e294dcaf5cb2a8e|4
 preview=preview.jpg|a17e0756033f14b7c043c19239ea1214f914942967cc9e56222583e7672d6361|28285
 file=plugin.ini|fa87692a7f060f1f00288f6b7070391d188d9868fbf1f0c176f79ff53b01c7f3|751
 file=usage.ps1|b4f1643becc1fca9eb192086d056395b8054b421959a26d60348f7ee7efbc69a|16134
+
+[argus]
+name=Argus 任务栏监控
+desc=在顶栏托管 Argus 原生任务栏监控窗口
+name.en=Argus Taskbar Monitor
+desc.en=Hosts Argus native taskbar monitor window in the top bar
+author=AhYi8
+tag=系统
+run=1
+version=1.0.0
+icon=icon.png|7fdd8b313c24d62a0c3a187a9b2f50450a04eaab8e33bcb5dad76e5592259d4f|14383
+file=plugin.ini|9c865fbe4ab3531017e9273000e4259528c4c04d559c47bb2674b7f352f7baa0|427
+file=reattach.ps1|524277461b01f7ac13180335166bcd8cb1eac5a802ccb47250c16ed4793a4bba|7760
 
 [ask-ai]
 name=AI 快问
@@ -115,6 +128,23 @@ icon=icon.png|cee372e4dbc4d466885f72ddfd73ad337258f9f9ed4be0b666efc4c8ef00c483|5
 preview=preview.jpg|779caea1ffb8dd48fba19b7ba365452429cffd3d0b28a43854b5c55df6e0335c|25844
 file=currency.ps1|a01956ab70da9243df8d15343515271a771aa23c2151bf27e4bc7cebee5d592a|10780
 file=plugin.ini|6ca7c532ae368b1928032bde837a2d08080533dec90d5d574386132734b822a7|838
+
+[dev-search]
+name=开发搜索
+desc=应用面板搜算式、时间戳、端口查杀、编解码、颜色、UUID 与 IP，不联网
+name.en=Dev Search
+desc.en=Apps search tools: math, timestamps, ports, Base64, color, UUID & IP
+author=li-debug-eng
+tag=效率
+version=1.0.0
+api=4
+permissions=run
+icon=icon.png|d3a75a902986963c0ec20627da441ab60b792ea459062ae5bb66805d6c07fc07|8955
+preview=preview.png|4ffbfa4a398848d656f2118548c588a9263c4ad38b88529a53eb887cf2cc24e8|77814
+file=README.md|780d8a7ee5495379053a3d4c94ecc182959376bbb54f992dd3075da5bd79d2f5|1242
+file=dev.ps1|ca99e4af953d91a3b6ca9bc74e88425708c876bd0bd4688fb8d939ef9e69250d|4164
+file=main.js|24e784ab1bb1ba96795165712559f1845acc0f74bd21c42e75fcc378b4560022|22523
+file=plugin.ini|f9e14fb7b4ad0e27f887d291be1bd2a2e045e63be0ac390057f7c8af59db84bc|436
 
 [disk]
 name=磁盘空间
