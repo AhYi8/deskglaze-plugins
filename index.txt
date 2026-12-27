@@ -1,6 +1,6 @@
 # 自动生成，不要手改
-ref=444622feac101903d66c46a1ff8f8b3221377b74
-time=1798342185
+ref=f4fa634c91d3f63c14bce03b2b3317876fbe65f7
+time=1798344402
 top=island
 tag=系统
 tag.en=System
@@ -43,6 +43,23 @@ preview=preview.jpg|f9436e71189796742c038c07ba32c56af6e74f9d71e56a26fbb5694cdc9c
 file=ask.ps1|38046ad6a0279e34cceb82baa37aedd36130d8f07053e67c6033ae0cecc7da50|17613
 file=plugin.ini|8375c1c23f2b3fff1f7ff029c229024dd0941f94e3f23e14f81f8aa0b54cb13e|1013
 
+[caffeine]
+name=防息屏
+desc=定时防息屏与防休眠，支持灵动岛提醒与电源计划快切，不联网
+name.en=Keep Awake
+desc.en=Prevent sleep with timers, Dynamic Island badge and power plans, offline
+author=li-debug-eng
+tag=系统
+version=1.0.0
+api=4
+permissions=run
+icon=icon.png|280ba202aaa423408e02d66056c767d6279ce17dd3c2276a532c55947a14a865|6802
+preview=preview.png|843b99e60f73407991d6c8ce38cd0b46a876720cf1a0115e214fe9819def7b43|84113
+file=README.md|2fc2bed1d8f9e73408811df95f95649876d3b2fa82851ff271aba19e9feed373|986
+file=caff.ps1|6bd5240b6a4c2b09f262c2e85b8cb8e9282998cb1eb7d42969e3b2b22b721eec|4970
+file=main.js|c9d347743b718f695cca63d63b0d0ecd2e02f55475825ccbc2442ce9b40404cb|9468
+file=plugin.ini|35c93c8e13c9398d9430412ef7eaaa695989b9f0d30eea6136dfabf0220d3f56|778
+
 [calendar]
 name=农历日历
 desc=农历、节日与月历，不联网
@@ -58,20 +75,20 @@ file=plugin.ini|1745d2d2a6a4a6106d124bada2e9ae48fecabde9d6204d346a09e35b0735966f
 
 [capybara]
 name=卡皮巴拉
-desc=3D 卡皮巴拉在顶栏、Dock、桌面和窗口顶上溜达，会让开图标，能拎能喂
+desc=3D 卡皮巴拉在桌面、顶栏与屏边玩耍，支持抛掷击穿、爬墙、叠罗汉与追橘子
 name.en=Capybara
-desc.en=3D capybaras roam your bar, Dock and windows. Pick them up, feed them oranges
+desc.en=3D capybaras roam bar, Dock, floor & walls with physics, stacking & oranges
 author=perfree
 tag=生活
-version=1.0.0
+version=1.1.0
 api=5
 permissions=layer,layout
 icon=icon.png|d73cc36478ef36ef42724b956e05c36f92052b70d69dd92f577246661a17f01f|22700
 preview=preview.jpg|55cf8d943ffca89d09562fa9e5e3422e44ff6737e082856f57f9db8384d63d5d|20891
 file=capy0.png|be8e8b0b56a7522637cda413d76e8c11ec82b27f5c05fa6e9a1ca453245aee4b|997306
 file=capy1.png|56a038c417c918b6e19328489f78b5f4f8fef28ad021461c98864324b85e138f|788026
-file=main.js|d88429a2e82309568724717d737b9a7a906adcb793c74a79a67cd9eb96970c66|24392
-file=plugin.ini|f777a538ab2a6587712ae2ef0f4d5521b2d2e7d95960697b92a1de46c51c1222|955
+file=main.js|4aeca1156b908b1d61808da46d5d71e8061060e23b5bf1d9ab621eb301e52ea2|134220
+file=plugin.ini|c5e75b6409632001e4a4bb3b2998d27dbf822be967099b34c7bd9be79a11d552|2082
 
 [countdown]
 name=倒数日
@@ -455,6 +472,23 @@ tag=系统
 icon=icon.png|3cb779364caddc65e6fe5a875c744b0dfdf5f197caf5a9dd42686cb23db6cbb5|4762
 preview=preview.jpg|501cab769ffc6cfcba5672895faa4162445d4219c4b3c21cd53a1cb0bd9810f5|16782
 file=plugin.ini|33a50b6f1f44b0a5de63efa4b23916d87630dffcdf479559d4ab86bb26ae6d35|319
+
+[volume-mixer]
+name=应用音量
+desc=分应用独立音量滑块与音频输出设备快切，不联网
+name.en=Volume Mixer
+desc.en=Per-app volume sliders and quick audio output switcher, works offline
+author=li-debug-eng
+tag=系统
+version=1.0.0
+api=4
+permissions=run
+icon=icon.png|709d43c9b3944d1111afa3fc25924dc832985e1c923a2f617fd48087e6215b83|7281
+preview=preview.png|e6fe2d1ca898a73e39914ef174f83540041ad4026ec8b28f18273836d39ee888|78261
+file=README.md|1bc9d119a630056cea44379e273a1ce5c3e00d4bf8ab1dfc9d6748b89d01ee55|859
+file=main.js|dafb77b756f899848711014f5010ef9ea0ba6b72338f822a800584483e85727e|7642
+file=plugin.ini|207c9abebbcb646e5ed78b50da0136026791d65ae1b33a3b1b8ddcb4ab6a7cf6|455
+file=vol.ps1|86657feb9ec0cf003eac716ae7a047779b3e35637bd2d6f79c5a63f70ca9b32b|19773
 
 [wallpaper]
 name=每日壁纸
