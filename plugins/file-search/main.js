@@ -166,12 +166,16 @@ const providers = {
   arke: loadProvider('arke.js'),
   everything: loadProvider('everything.js'),
 };
+const previewer = new Function('desk', 'helpers', `'use strict';\n${desk.readText('preview.js')}\nreturn previewer;`)(desk, helpers);
 
 let seq = 0;
 let hitsSeq = 0;
 let query = '';
 let lastTrimmed = '';
 let busy = false;
+let previewOpen = false;
+let previewFile = '';
+let lastPreviewOn = true;
 let activeId = null;
 let state = 'idle'; // idle | ok | not_running | uipi | index_unavailable | unavailable | error
 let stateMsg = '';
@@ -427,9 +431,12 @@ function render() {
     {
       tag: 'input',
       icon: 'E721',
-      text: zh ? '搜索文件…（Enter 打开 · Shift+Enter 定位 · Ctrl+C 复制路径）' : 'Search files… (Enter open · Shift+Enter reveal · Ctrl+C copy)',
+      text: zh
+        ? '搜索文件…（Enter 打开 · Shift+Enter 定位 · ↓+Space 预览）'
+        : 'Search files… (Enter open · Shift+Enter reveal · ↓+Space preview)',
       act: 'q',
       live: true,
+      sel_act: 'sel',
     },
     {
       tag: 'select',
@@ -527,6 +534,7 @@ function render() {
         aux_act: `reveal:${hitsSeq}:${i}`,
         copy: h.path,
       };
+      if (previewer.enabled() && isLocalPath(h.path)) row.preview_act = `preview:${seq}:${i}`;
       if (isLocalPath(h.path)) row.open = h.path;
       ui.push(row);
     });
@@ -561,6 +569,8 @@ function render() {
 async function runSearch(raw) {
   query = raw;
   notice = '';
+  previewOpen = false;
+  previewFile = '';
   const q = raw.trim();
   lastTrimmed = q;
   const mySeq = ++seq;
@@ -632,6 +642,33 @@ function handleLaunchError(p, res, mySeq) {
   render();
 }
 
+function previewErrorText(res) {
+  switch (res?.error) {
+    case 'qlite_pipe_off':
+      return zh
+        ? '检测到 qlite，请先在 %APPDATA%\\qlite\\settings.toml 中开启 quicklook_apps = true'
+        : 'qlite detected: set quicklook_apps = true in %APPDATA%\\qlite\\settings.toml';
+    case 'not_found':
+      return zh
+        ? '未检测到 QuickLook 或 qlite，可在插件设置中配置外部预览程序'
+        : 'QuickLook/qlite not found. Configure an external previewer in plugin settings.';
+    case 'bad_syntax':
+      return zh
+        ? '外部预览配置格式不正确（应为 pipe:\\\\.\\pipe\\名称 消息 {file} || 命令）'
+        : 'Invalid preview command format (expected pipe:\\\\.\\pipe\\name msg {file} || cmd)';
+    case 'uipi':
+      return zh
+        ? '预览程序正在以管理员权限运行，系统阻止了跨权限通信'
+        : 'Preview app is running as administrator (blocked by Windows UIPI)';
+    case 'no_sid':
+      return zh ? '无法获取当前用户 SID，无法连接预览管道' : 'Could not resolve current user SID for preview pipe';
+    case 'not_running':
+      return zh ? '预览程序未运行且未配置启动回退命令' : 'Preview app is not running and no fallback command is set';
+    default:
+      return zh ? '无法打开外部预览' : 'Could not open external preview';
+  }
+}
+
 desk.on('show', () => {
   seq += 1;
   hitsSeq = seq;
@@ -639,6 +676,9 @@ desk.on('show', () => {
   query = '';
   lastTrimmed = '';
   busy = false;
+  previewOpen = false;
+  previewFile = '';
+  lastPreviewOn = previewer.enabled();
   state = 'idle';
   stateMsg = '';
   notice = '';
@@ -701,6 +741,39 @@ desk.on('act', async ({ act, text }) => {
     if (!item || !isLocalPath(item.path)) return;
     const handled = await providers.arke.reveal(item);
     if (!handled) helpers.revealExplorer(item.path);
+  } else if (act.startsWith('preview:')) {
+    const [, rawSeq, rawIdx] = act.split(':');
+    if (Number(rawSeq) !== seq) return;
+    const item = hits[Number(rawIdx)];
+    if (!item || !isLocalPath(item.path)) return;
+    const mySeq = seq;
+    let res;
+    try { res = await previewer.toggle(item.path); }
+    catch { res = { ok: false, error: 'error' }; }
+    if (mySeq !== seq) return;
+    if (res.ok) {
+      if (previewOpen && previewFile === item.path) {
+        previewOpen = false;
+        previewFile = '';
+      } else {
+        previewOpen = !!res.canSwitch;
+        previewFile = previewOpen ? item.path : '';
+      }
+      if (notice) { notice = ''; render(); }
+    } else if (res.error !== 'disabled') {
+      previewOpen = false;
+      previewFile = '';
+      notice = previewErrorText(res);
+      render();
+    }
+  } else if (act === 'sel') {
+    if (!previewOpen || !text || !text.startsWith('preview:')) return;
+    const [, rawSeq, rawIdx] = text.split(':');
+    if (Number(rawSeq) !== seq) return;
+    const item = hits[Number(rawIdx)];
+    if (!item || !isLocalPath(item.path)) return;
+    previewFile = item.path;
+    try { await previewer.switchTo(item.path); } catch {}
   } else if (act.startsWith('start:')) {
     const id = act.slice(6);
     const p = providers[id];
@@ -714,11 +787,18 @@ desk.on('act', async ({ act, text }) => {
 });
 
 desk.on('set', () => {
+  previewer.resetCache();
+  const prevOn = previewer.enabled();
+  const previewChanged = prevOn !== lastPreviewOn;
+  lastPreviewOn = prevOn;
+  if (previewChanged) { previewOpen = false; previewFile = ''; }
   const { barChanged, queryChanged } = syncFromSettings(false);
   if (barChanged) updateBar();
   if (queryChanged) {
     if (shouldSearchNow(query.trim())) runSearch(query);
     else render();
+  } else if (previewChanged) {
+    render();
   }
 });
 
