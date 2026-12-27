@@ -1,5 +1,7 @@
 {
-  "cnb": "",
+  "cnb": "deskglaze/deskglaze-plugins",
   "current": "store-01",
-  "keys": {}
+  "keys": {
+    "store-01": "01afefd507a24cebb4eff48ee496558cef36a82ac345af347d6ee0f5705247b9"
+  }
 }
