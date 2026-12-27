@@ -10,6 +10,7 @@ import { args, sha, same, quiet, validate } from './lib/util.mjs';
 import { open, seal, next, loadKey, pubHex } from './lib/seal.mjs';
 import { load as legacyLoad, fromGit } from './lib/legacy.mjs';
 import { registry, revocations, visit, recheck, compose, regress, banned } from './lib/catalog.mjs';
+import { LIMIT } from './lib/plugin.mjs';
 import { Cnb } from './lib/cnb.mjs';
 import { GitHub, Branch } from './lib/github.mjs';
 
@@ -25,7 +26,7 @@ export function repoFiles(dir = root) {
   for (const id of names(path.join(dir, 'policy/approvals'))) for (const f of names(path.join(dir, 'policy/approvals', id))) approvals[`${id}/${f.replace(/\.json$/, '')}`] = json(path.join(dir, 'policy/approvals', id, f));
   return {
     regs: names(path.join(dir, 'registry')).filter(f => f.endsWith('.json')).map(file => ({ file, r: json(path.join(dir, 'registry', file)) })), approvals,
-    revoked: json(path.join(dir, 'policy/revoked.json')), removed: json(path.join(dir, 'policy/v1-removed.json')), index: fs.readFileSync(path.join(dir, 'index.txt'), 'utf8'), top: rows(path.join(dir, 'top.txt'))[0] ?? null,
+    revoked: json(path.join(dir, 'policy/revoked.json')), removed: json(path.join(dir, 'policy/v1-removed.json')), index: fs.readFileSync(path.join(dir, 'index.txt'), 'utf8'), more: fs.existsSync(path.join(dir, 'index-more.txt')) ? fs.readFileSync(path.join(dir, 'index-more.txt'), 'utf8') : null, top: rows(path.join(dir, 'top.txt'))[0] ?? null,
     categories: rows(path.join(dir, 'tags.txt')).map(l => l.split('=').map(s => s.trim())).map(([name, en]) => ({ name, en })), read: fromGit(dir), schema: json(path.join(root, 'schemas/index-v2.json')),
   };
 }
@@ -40,7 +41,7 @@ export async function baseline(branch, keys, now, init) {
   return { state, text, doc: o.doc };
 }
 export function check(repo) {
-  const legacy = [...repo.index.matchAll(/^\[(.+)\]$/gm)].map(m => m[1]);
+  const legacy = [...`${repo.index}\n${repo.more ?? ''}`.matchAll(/^\[(.+)\]$/gm)].map(m => m[1]);
   const errs = [...registry(repo.regs, { owned: legacy, kinds: repo.categories.map(c => c.name) }), ...revocations(repo.revoked)];
   if (errs.length) throw new Error(errs.join('\n'));
 }
@@ -85,7 +86,13 @@ export async function publish({ repo, base, got, branch, cnb, keys, kid, key, no
   }
   // 撤销只增不减，续签时也一起生效
   state.revoked = union(state.revoked, repo.revoked);
-  const l = renew ? null : legacyLoad(repo.index, repo.read, Object.fromEntries(Object.entries(state.legacy).map(([k, v]) => [k, v.release])));
+  const was = Object.fromEntries(Object.entries(state.legacy).map(([k, v]) => [k, v.release])), l = renew ? null : legacyLoad(repo.index, repo.read, was);
+  // 文件太大、旧商店放不下的
+  if (l && repo.more) {
+    const m = legacyLoad(repo.more, repo.read, was, LIMIT.total);
+    for (const [id, p] of Object.entries(m.plugins)) { if (l.plugins[id]) throw new Error(`${id} 同时在两份清单里`); l.plugins[id] = p; }
+    for (const [k, b] of m.blobs) l.blobs.set(k, b);
+  }
   if (l) { state.legacy = l.plugins; state.cursor = got.cursor; }
 
   // 每个要用到的文件：CNB 上核对过的才记进 mirror

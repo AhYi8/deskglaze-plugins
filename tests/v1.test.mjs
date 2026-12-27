@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { gate } from '../tools/check-v1.mjs';
+import { gate, extra } from '../tools/check-v1.mjs';
 import { parse, load } from '../tools/lib/legacy.mjs';
 import { repoFiles } from '../tools/catalog.mjs';
 import { Branch } from '../tools/lib/github.mjs';
@@ -24,6 +24,16 @@ test('坏的候选清单都拦下', () => {
   no(later.replace(/\n\[todo\][^[]*/, '\n'), /todo 不见了/, index);
   no(later.replaceAll('\n', '\r\n'), /LF/);
   no('<html>404</html>', /不合规/); no('', /不合规/);
+});
+test('有大文件的插件：不进旧清单，新目录里有', () => {
+  const big = later.replace(/(\[todo\][^[]*file=plugin\.ini\|\w+\|)\d+/, '$12000000');
+  assert.throws(() => parse(big), /不合规/);
+  assert.equal(parse(big, 20 << 20).list.length, parse(index).list.length);
+  // 同一个插件不能两边都有；内容照样要与提交一致
+  const one = index.slice(0, index.search(/^\[/m)).replace(/^top=.+\n/m, '') + index.match(/^\[todo\][^[]*/m)[0];
+  assert.match(extra(one, index, read).join(), /todo 同时在/);
+  assert.deepEqual(extra(one, index.replace(/\n\[todo\][^[]*/, '\n'), read), []);
+  assert.match(extra(one.replace(/^ref=.+$/m, 'ref=' + '0'.repeat(40)), index.replace(/\n\[todo\][^[]*/, '\n'), read).join(), /本地没有/);
 });
 test('导入：一个不少，运行时用的图片也在包里', () => {
   const x = parse(index), { plugins } = load(index, read);

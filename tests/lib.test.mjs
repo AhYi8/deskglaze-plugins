@@ -87,6 +87,20 @@ test('插件：不合规的都说得出原因', () => {
   for (const n of ['a/b.js', '..\\x.js', 'CON.txt', 'x.exe', 'x.zip', 'a.js.', 'a:b.js', '中.js']) assert.ok(see({}, { [n]: Buffer.from('1') }).errs.length, n);
   has(see({}, { 'plugin.ini': null }), /plugin\.ini/); has(see({}, { 'plugin.ini': Buffer.from([0xff, 0x3d]) }), /UTF-8/);
 });
+test('图标包：能力推得出来，压缩包里只能是图片', () => {
+  const zip = pack([f('sub/Code.png'), f('微信.ico')]), go = (more, files) => see({ js: null, api: '6', ...more }, { 'main.js': null, ...files });
+  const ok = go({ icons: 'a.zip', icon_app: 'Code.exe, VS Code | code.PNG', icon_sys: 'bell | b.png' }, { 'a.zip': zip, 'b.png': Buffer.from('1') });
+  assert.deepEqual([ok.errs, ok.meta.capabilities], [[], ['icons']]);
+  assert.deepEqual(go({ icons: '{@z}', set: 'z | 样式 | choice 甲:a.zip; 乙:b.zip' }, { 'a.zip': zip, 'b.zip': zip }).errs, []);
+  const no = (r, m) => assert.match(r.errs.join('\n'), m);
+  no(go({ icons: 'a.zip', api: '5' }, { 'a.zip': zip }), /api=6/); no(go({ icons: 'a.zip' }), /没有这个/); no(go({}, { 'a.zip': zip }), /不收压缩包/);
+  no(go({ icons: 'a.zip' }, { 'a.zip': pack([f('x.exe')]) }), /只能放图片/); no(go({ icons: 'a.zip' }, { 'a.zip': Buffer.from('坏的') }), /不可用/);
+  no(go({ icon_app: 'Code | 没有.png' }), /不存在/); no(go({ icon_app: 'Code' }), /名字 \| 图片/);
+});
+test('大文件不另外限制，只看总共多少', () => {
+  assert.deepEqual(see({}, { 'a.png': Buffer.alloc(5 << 20) }).errs, []);
+  assert.match(see({}, { 'a.png': Buffer.alloc(11 << 20), 'b.png': Buffer.alloc(11 << 20) }).errs.join(), /太大/);
+});
 test('商店图片', () => {
   assert.equal(picture('icon', 'icon.png', png(256, 256)), '');
   assert.ok(picture('icon', 'icon.png', png(256, 200)) && picture('preview', 'preview.png', png(300, 150)) && picture('icon', 'icon.png', Buffer.from('<html>')) && picture('icon', 'icon.png', png(256, 256, 70000)));

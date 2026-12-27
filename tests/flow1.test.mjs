@@ -16,7 +16,7 @@ const top = r => r.plugin(ID)?.releases[0].version;
 test('首发要审核，普通更新自动收录，没有变化就什么都不传', async () => {
   const s = stage(files); s.ship('1.0.0');
   let r = await s.round();
-  assert.deepEqual([r.of(ID).what, r.of(ID).why, r.plugin(ID), r.res.doc.plugins.length], ['hold', ['第一次收录'], undefined, 38]);
+  assert.deepEqual([r.of(ID).what, r.of(ID).why, r.plugin(ID), r.res.doc.plugins.length], ['hold', ['第一次收录'], undefined, `${files.index}\n${files.more ?? ''}`.match(/^\[/gm).length]);
   s.approve(r.of(ID)); r = await s.round();
   assert.equal(top(r), '1.0.0');
   s.ship('1.1.0'); r = await s.round();

@@ -77,7 +77,7 @@ export async function visit(reg, old, { gh, approvals, full, mirrored = () => tr
   const find = n => { const v = (rel.assets ?? []).filter(a => a.name === n && a.state !== 'starter'); if (v.length > 1) throw new Error(`有重复的附件 ${n}`); return v[0]; };
   const name = `${reg.id}-${version}.zip`, a = find(name);
   if (!a) return hold(version, [`发布里没有 ${name}`]);
-  if (a.size > LIMIT.zip) return hold(version, ['安装包超过 8 MB']);
+  if (a.size > LIMIT.zip) return hold(version, ['安装包超过 24 MB']);
   const zip = await gh.asset(reg.repo, rel.tag_name, name, LIMIT.zip), sum = sha(zip);
   const swapped = last && cmp(version, last.release.version) === 0 && (sum !== last.release.package.sha256 || commit !== last.release.source.commit);
   if (swapped) return hold(version, ['同一个版本的包或标签被换过，已隔离。请作者发布新版本'], { packageSha256: sum, tagCommit: commit });

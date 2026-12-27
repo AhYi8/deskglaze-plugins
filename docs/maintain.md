@@ -3,7 +3,8 @@
 ## 两条互不依赖的发布链
 
 - **旧商店**：`plugins/` → `publish.yml` → `index.txt`。已发布的 DeskGlaze（0.1.0–0.2.3）都读它。不要改名、强推、转私有或删历史
-- **新商店**：`registry/` + `policy/` + `index.txt` → `catalog.yml` → `dist-v1` 分支和 CNB
+- **大文件**：旧程序的 `index.txt` 里不能有超过 1 MB 的文件，这样的插件由 `publish.yml` 写进 `index-more.txt`，只有新商店读
+- **新商店**：`registry/` + `policy/` + `index.txt`、`index-more.txt` → `catalog.yml` → `dist-v1` 分支和 CNB
 
 新商店出任何问题，旧商店都照常。
 

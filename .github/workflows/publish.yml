@@ -31,7 +31,7 @@ jobs:
             cp index.txt "$RUNNER_TEMP/was.txt"
             node tools/index.mjs "$(git rev-parse HEAD)"
             node tools/check-v1.mjs index.txt --was "$RUNNER_TEMP/was.txt"
-            git add index.txt
+            git add -A index.txt index-more.txt 2>/dev/null || git add index.txt
             if git diff --cached --quiet; then echo "没有变化"; exit 0; fi
             git commit -qm "chore: 更新插件清单"
             if git push; then exit 0; fi

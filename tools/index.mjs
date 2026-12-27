@@ -1,14 +1,15 @@
-// 校验 plugins/ 下的所有插件，并生成清单 index.txt
+// 校验 plugins/ 下的所有插件，并生成清单 index.txt。有大文件的写进 index-more.txt，只有新商店读
 //   node tools/index.mjs            只校验
 //   node tools/index.mjs <提交号>    校验并写出 index.txt，文件地址固定到这个提交
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { LIMIT, icons, ini as linesOf } from './lib/plugin.mjs';
 
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'plugins');
 const NAME = /^(?!\.)[A-Za-z0-9_.-]{1,64}(?<!\.)$/, ID = /^[a-z0-9][a-z0-9-]{1,31}$/;
-const EXT = ['.jpg', '.ini', '.ps1', '.py', '.js', '.lua', '.txt', '.json', '.md', '.svg', '.png', '.ico'];
-// 不能再大：DeskGlaze 0.2.2 及更早的版本，清单里有超过 1 MB 的文件时整个商店都打不开
+const EXT = ['.jpg', '.ini', '.ps1', '.py', '.js', '.lua', '.txt', '.json', '.md', '.svg', '.png', '.ico', '.zip'];
+// index.txt 里不能有更大的：DeskGlaze 0.2.2 及更早的版本遇到了，整个商店都打不开。这样的插件写进 index-more.txt
 const MAX_FILE = 1024 * 1024, MAX_FILES = 20;
 
 // 商店图片：图标正方形，预览图 2:1
@@ -28,7 +29,7 @@ const TAGS = tags.map(t => t[0]);
 // JS 插件能声明的权限
 const PERMS = ['net', 'run', 'window', 'media', 'layer', 'layout'];
 
-const errs = [], out = [];
+const errs = [], out = [], more = [];
 // 程序最多显示 12 个字，名字不能以冒号开头
 for (const [zh, en] of tags) if (!zh || !en || [...zh].length > 12 || zh.startsWith(':') || [...en].length > 24) errs.push(`tags.txt: 「${zh}」要写成 中文名 = 英文名，中文最多 12 个字，英文最多 24 个字符`);
 if (new Set(TAGS).size !== TAGS.length) errs.push('tags.txt: 有重复的分类');
@@ -41,15 +42,17 @@ for (const id of fs.readdirSync(dir).sort()) {
   if (!names.includes('plugin.ini')) { bad('缺少 plugin.ini'); continue; }
   if (names.length > MAX_FILES) bad(`最多 ${MAX_FILES} 个文件`);
 
-  const files = [], pics = [];
+  const files = [], pics = [], all = [];
+  let big = false;
   if (names.includes('preview.png') && names.includes('preview.jpg')) bad('preview.png 和 preview.jpg 只留一个');
   for (const f of names) {
     const p = path.join(d, f), st = fs.lstatSync(p);
     if (!st.isFile()) { bad(`${f}：只能是普通文件，不支持子文件夹和链接`); continue; }
     if (!NAME.test(f)) bad(`${f}：文件名只能用字母、数字、-、_ 和 .`);
     if (!EXT.includes(path.extname(f).toLowerCase())) bad(`${f}：不支持这种文件，可用 ${EXT.join(' ')}`);
-    if (st.size > MAX_FILE && !PICS[f]) bad(`${f}：超过 1 MB`);
-    const b = fs.readFileSync(p), line = `${f}|${createHash('sha256').update(b).digest('hex')}|${b.length}`;
+    if (st.size > MAX_FILE && !PICS[f]) big = true;
+    const b = fs.readFileSync(p); all.push({ name: f, data: b });
+    const line = `${f}|${createHash('sha256').update(b).digest('hex')}|${b.length}`;
     const pic = PICS[f];
     if (!pic) { files.push('file=' + line); continue; }
     const [kind, max, fit, want] = pic, d2 = dims(b);
@@ -58,6 +61,8 @@ for (const id of fs.readdirSync(dir).sort()) {
     if (b.length > max) bad(`${f}：超过 ${max / 1024} KB`);
     pics.push(`${kind}=${line}`);
   }
+
+  if (all.reduce((n, f) => n + (PICS[f.name] ? 0 : f.data.length), 0) > LIMIT.total) bad(`所有文件加起来超过 ${LIMIT.total >> 20} MB`);
 
   const raw = fs.readFileSync(path.join(d, 'plugin.ini'));
   let ini = '';
@@ -78,23 +83,27 @@ for (const id of fs.readdirSync(dir).sort()) {
   if (fresh && Number(api || 0) < 4) bad(`用了 ${fresh.split('=')[0]}=，要写 api=4`);
   if (/^permissions=.*\b(layer|layout)\b/m.test(ini) && Number(api || 0) < 5) bad('用了 layer 或 layout 权限，要写 api=5');
   if (get('version') && !/^\d+(\.\d+){0,3}$/.test(get('version'))) bad('version 要写成 1.0.0 这样');
+  for (const e of icons(linesOf(raw), all)) bad(e);
   const perms = get('permissions').split(',').map(p => p.trim()).filter(Boolean), odd = perms.find(p => !PERMS.includes(p));
   if (odd) bad(`permissions 里没有 ${odd}，可用 ${PERMS.join('、')}`);
   // 岛的外观和内置功能只听官方的灵动岛，别的插件写了没有用
   const own = ini.split(/\r?\n/).find(l => /^(flash|opt)_/.test(l));
   if (own && id !== 'island') bad(`${own.split('=')[0]} 只有灵动岛插件能用`);
-  out.push(`[${id}]`, `name=${get('name')}`, `desc=${get('desc')}`, ...['name.en', 'desc.en'].filter(get).map(k => `${k}=${get(k)}`), `author=${get('author')}`, `tag=${get('tag') || '其他'}`, ...(get('run') && !get('js') ? ['run=1'] : []), ...['version', 'api'].filter(get).map(k => `${k}=${get(k)}`), ...(perms.length ? [`permissions=${perms.join(',')}`] : []), ...pics, ...files, '');
+  if (big && [...get('author')].length > 24) bad('author 最多 24 个字');
+  (big ? more : out).push(`[${id}]`, `name=${get('name')}`, `desc=${get('desc')}`, ...['name.en', 'desc.en'].filter(get).map(k => `${k}=${get(k)}`), `author=${get('author')}`, `tag=${get('tag') || '其他'}`, ...(get('run') && !get('js') ? ['run=1'] : []), ...['version', 'api'].filter(get).map(k => `${k}=${get(k)}`), ...(perms.length ? [`permissions=${perms.join(',')}`] : []), ...pics, ...files, '');
 }
 // 商店最上面推荐的插件，由维护者写在 top.txt 里；插件自己不能指定
 const topFile = path.join(root, 'top.txt');
 const top = fs.existsSync(topFile) ? fs.readFileSync(topFile, 'utf8').split(/\r?\n/).map(l => l.trim()).find(l => l && !l.startsWith('#')) ?? '' : '';
 if (top && !out.includes(`[${top}]`)) errs.push(`top.txt: 没有叫 ${top} 的插件`);
 if (errs.length) { console.error(errs.map(e => '✗ ' + e).join('\n')); process.exit(1); }
-const n = out.filter(l => l.startsWith('[')).length;
-console.log(`✓ ${n} 个插件全部通过`);
+const count = v => v.filter(l => l.startsWith('[')).length;
+console.log(`✓ ${count(out) + count(more)} 个插件全部通过${more.length ? `，其中 ${count(more)} 个有大文件，只在新商店里` : ''}`);
 const ref = process.argv[2];
 if (ref) {
   if (!NAME.test(ref)) throw new Error('提交号格式不对');
-  fs.writeFileSync(path.join(root, 'index.txt'), ['# 自动生成，不要手改', `ref=${ref}`, `time=${Math.floor(Date.now() / 1000)}`, ...(top ? [`top=${top}`] : []), ...tags.flatMap(([zh, en]) => [`tag=${zh}`, `tag.en=${en}`]), '', ...out].join('\n'));
+  const head = ['# 自动生成，不要手改', `ref=${ref}`, `time=${Math.floor(Date.now() / 1000)}`], big = path.join(root, 'index-more.txt');
+  if (more.length) fs.writeFileSync(big, [...head, '', ...more].join('\n')); else fs.rmSync(big, { force: true });
+  fs.writeFileSync(path.join(root, 'index.txt'), [...head, ...(top ? [`top=${top}`] : []), ...tags.flatMap(([zh, en]) => [`tag=${zh}`, `tag.en=${en}`]), '', ...out].join('\n'));
   console.log('已写出 index.txt');
 }

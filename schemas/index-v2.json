@@ -308,7 +308,7 @@
     },
     "capabilities": {
      "type": "array",
-     "maxItems": 8,
+     "maxItems": 9,
      "items": {
       "enum": [
        "js",
@@ -318,7 +318,8 @@
        "replaces",
        "search",
        "theme",
-       "slot"
+       "slot",
+       "icons"
       ]
      }
     },
@@ -366,7 +367,7 @@
        "size": {
         "type": "integer",
         "minimum": 0,
-        "maximum": 1048576
+        "maximum": 20971520
        },
        "sha256": {
         "type": "string",

@@ -14,7 +14,7 @@
 4. 先放到 `%APPDATA%\DeskGlaze\plugins\` 里试用，确认没问题
 5. 有 Node.js 的话运行 `node tools/index.mjs` 自查，然后提交 PR
 
-`index.txt` 在合并后自动生成，不要手动修改。商店最上面推荐哪个插件由维护者写在 `top.txt` 里，提交插件时也不要改。有哪些分类写在 `tags.txt` 里，需要新的分类请先开 issue。
+`index.txt` 和 `index-more.txt` 在合并后自动生成，不要手动修改。商店最上面推荐哪个插件由维护者写在 `top.txt` 里，提交插件时也不要改。有哪些分类写在 `tags.txt` 里，需要新的分类请先开 issue。
 
 最简单的插件只有几行：
 
@@ -31,12 +31,12 @@ every=60
 ## 要求
 
 - `plugin.ini` 用 UTF-8 编码，必须有 `name`（24 字以内）、`desc`（40 字以内）、`author`，`tag` 写分类（[tags.txt](tags.txt) 里的一个），以及 `text`、`run`、`js`、`icon`、`cover`、`value` 中至少一项
-- 每个插件最多 20 个文件，单个不超过 1 MB，不能有子文件夹
+- 每个插件最多 20 个文件，加起来不超过 20 MB，不能有子文件夹。有超过 1 MB 文件的只出现在新版 DeskGlaze 的商店里：旧版遇到了，整个商店都会打不开
 - 图片要真实反映插件的样子，且你有权使用
-- 只收源码：不收 exe、dll、压缩包，也不收混淆过的脚本
+- 只收源码：不收 exe、dll、压缩包，也不收混淆过的脚本。[图标包](docs/js.md#图标包)的图片压缩包除外，里面只能放图片
 - 脚本不能下载并执行其他代码，不能要求管理员权限，不能收集个人信息
 - 会联网的，在 `desc` 里写明连接哪个网站
-- 用了 `js=`、`look_`、`replaces=`、`control=` 或 `search=` 的，要写 `api=4`；用了 `layer` 或 `layout` 权限的写 `api=5`；只声明真正用到的 `permissions`
+- 用了 `js=`、`look_`、`replaces=`、`control=` 或 `search=` 的，要写 `api=4`；用了 `layer` 或 `layout` 权限的写 `api=5`；用了 `icons=`、`icon_app=` 或 `icon_sys=` 的写 `api=6`；只声明真正用到的 `permissions`
 - 能用内置变量做到的，不要启动脚本，更省资源
 
 ## 安全
@@ -50,6 +50,6 @@ every=60
 
 ## 许可
 
-提交到本仓库的插件按 [MIT](LICENSE) 许可发布。
+提交到本仓库的插件按 [MIT](LICENSE) 许可发布。插件文件夹里另有 `LICENSE.txt` 的以它为准，例如 [whitesur-icons](plugins/whitesur-icons) 的图标是 GPL-3.0。
 
 维护者：[手册](docs/maintain.md) · [清单协议](docs/protocol.md)

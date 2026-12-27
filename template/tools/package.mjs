@@ -15,12 +15,12 @@ const files = FILES.flatMap(name => {
   const p = path.join(root, name === 'LICENSE.txt' ? 'LICENSE' : name);
   if (!fs.existsSync(p) || !fs.lstatSync(p).isFile()) { errs.push(`没有 ${name}`); return []; }
   bad(!/^(?!\.)[A-Za-z0-9_.-]{1,64}(?<!\.)$/.test(name), `${name}：文件名只能用字母、数字、-、_ 和 .`);
-  bad(!/\.(ini|js|ps1|py|lua|txt|json|md|svg|png|jpg|ico)$/i.test(name), `${name}：不支持这种文件`);
+  bad(!/\.(ini|js|ps1|py|lua|txt|json|md|svg|png|jpg|ico|zip)$/i.test(name), `${name}：不支持这种文件`);
   const data = fs.readFileSync(p);
-  bad(data.length > 1 << 20, `${name} 超过 1 MB`);
   return [{ name, data }];
 }).sort((a, b) => a.name < b.name ? -1 : 1);
 bad(files.length > 20, '最多 20 个文件');
+bad(files.reduce((n, f) => n + f.data.length, 0) > 20 << 20, '所有文件加起来超过 20 MB');
 const ini = files.find(f => f.name === 'plugin.ini')?.data.toString('utf8') ?? '', get = k => ini.split(/\r?\n/).find(l => l.startsWith(k + '='))?.slice(k.length + 1).trim() ?? '';
 for (const k of ['name', 'desc', 'author', 'version', 'api']) bad(!get(k), `plugin.ini 缺少 ${k}=`);
 const v = get('version');

@@ -15,6 +15,7 @@
 - [控制中心](#控制中心)
 - [应用搜索](#应用搜索)
 - [主题](#主题)
+- [图标包](#图标包)
 - [调试](#调试)
 - [限制](#限制)
 - [常见问题](#常见问题)
@@ -77,6 +78,7 @@ draw();
 | [capybara](../plugins/capybara) | 图层、布局和动作图：会避开窗口和图标的桌面宠物 |
 | [snow](../plugins/snow) | 图层和布局：雪落在窗口顶上和 Dock |
 | [theme-paper](../plugins/theme-paper) | 主题，没有脚本 |
+| [whitesur-icons](../plugins/whitesur-icons) | 图标包，没有脚本 |
 
 ## 选哪种写法
 
@@ -86,6 +88,7 @@ draw();
 | 点击立刻有反应、拖动、每秒变化、常驻监听 | `js=` |
 | 要用 PowerShell、Python 或读系统信息 | `run=` |
 | 只换外观 | `look_`，不需要脚本 |
+| 换应用图标 | [`icons`](#图标包)，不需要脚本 |
 
 `js=` 和 `run=` 都写时用 `js=`。原来的 `run=` 插件不需要改，照常使用。
 
@@ -101,6 +104,7 @@ draw();
 | `control` | [控制中心](#控制中心)里的形状：`tile`、`row`、`button` |
 | `search`、`search_key` | [应用搜索](#应用搜索) |
 | `look_…` | [主题](#主题) |
+| `icons`、`icon_app`、`icon_sys` | [图标包](#图标包)，写 `api=6` |
 
 `version`、`api`、`replaces`、`control` 和 `look_…` 也能用在 `run=` 插件里。
 
@@ -204,7 +208,7 @@ desk.storage.remove('list');
 
 倒计时要存**截止时刻**，不要存剩余秒数，这样重启之后也是准的。
 
-`desk.readText('words.txt')` 读插件文件夹里的文本文件，最大 1 MB，只能读自己的文件夹。
+`desk.readText('words.txt')` 读插件文件夹里的文本文件，最大 1 MB（能力版本 `6` 起是 32 MB），只能读自己的文件夹。
 
 ### 联网
 
@@ -538,6 +542,38 @@ Dock 和面板：
 | `look_panel_radius`、`look_apps_radius` | 面板圆角 0–32、应用面板圆角 0–40 |
 
 想一起换掉时钟或加控制中心的卡片，把 `look_` 和 `js`、`replaces`、`control` 写在同一个插件里就行。
+
+## 图标包
+
+> 能力版本 `6` 起可用，需要比 0.2.3 新的 DeskGlaze。
+
+把图片放进一个压缩包，就能换掉一整套应用图标，不需要脚本，也不会在顶栏占位置：
+
+```ini
+name=我的图标包
+desc=圆角图标，换掉常用软件的图标
+author=你的名字
+tag=主题
+version=1.0.0
+api=6
+icon=E790
+icons=icons.zip
+icon_app=文件资源管理器, File Explorer | explorer.png
+icon_sys=bell | bell.png
+```
+
+| 键 | 含义 |
+| --- | --- |
+| `icons` | 图片压缩包的文件名。里面的图片按文件名自动对上应用：`notepad.png` 对应 `notepad.exe`，`微信.png` 对应「微信」 |
+| `icon_app` | 名字对不上时写明：`应用名、程序名或应用标识，可以写几个 \| 图片`。可以写多行 |
+| `icon_sys` | 内置图标：`prefs` 设置、`apps` 应用按钮、`logo` 左上角标志、`control` 控制中心、`bell` 通知、`bin` 空回收站、`bin1` 有内容的回收站 |
+
+- Dock、应用面板、通知和顶栏托盘都会换；停用后恢复原样
+- 用户自己选的图标和图标文件夹里的优先；启用了几个图标包时，先启用的优先
+- 托盘图标在应用闪烁或换图提醒时，仍显示应用自己的图
+- 图片用 png、jpg、webp、bmp 或 ico，建议正方形、边长 256。只有几张时也可以不压缩，直接放在插件文件夹里
+- 压缩包里只能有图片，文件名用 UTF-8；解开后最多 128 MB、8192 个文件
+- 用别人画的图标时，先确认许可允许再分发，并附上许可证和来源
 
 ## 调试
 

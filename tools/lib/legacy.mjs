@@ -1,12 +1,13 @@
 // 旧商店的清单 index.txt：按所有已发布版本里最严格的规则读，以及导入成新目录的条目
 import { execFileSync } from 'node:child_process';
 import { NAME, HEX, COMMIT, sha, same } from './util.mjs';
-import { describe, ini, picture } from './plugin.mjs';
+import { LIMIT, describe, ini, picture } from './plugin.mjs';
 import { pack } from './zip.mjs';
 
 const MB = 1 << 20;
-/** 有一处不合规就抛出。0.2.2 及更早的版本遇到超过 1 MB 的文件会整份不要，所以按 1 MB 卡 */
-export function parse(text) {
+/** 有一处不合规就抛出。0.2.2 及更早的版本遇到超过 1 MB 的文件会整份不要，所以按 1 MB 卡。
+ *  each：单个文件的上限，只有旧程序不读的 index-more.txt 才放宽 */
+export function parse(text, each = MB) {
   const no = m => { throw new Error('旧清单不合规：' + m); };
   if (Buffer.byteLength(text) > MB) no('超过 1 MB');
   if (/\r|\ufeff/.test(text)) no('换行要用 LF，不带 BOM');
@@ -20,7 +21,7 @@ export function parse(text) {
     if (!e) { if (k === 'ref') x.ref = v; else if (k === 'time') x.time = Number(v); else if (k === 'top') x.top = v; else if (k === 'tag') x.kinds.push({ name: v }); else if (k === 'tag.en') x.kinds.at(-1).en = v; continue; }
     if (!['file', 'icon', 'preview'].includes(k)) { e.v[k] = v; continue; }
     const [name, sum, size, ...more] = v.split('|');
-    if (more.length || !NAME.test(name) || !HEX.test(sum ?? '') || !/^\d+$/.test(size ?? '') || Number(size) > MB) no(`${e.id} 的 ${k}=${name}`);
+    if (more.length || !NAME.test(name) || !HEX.test(sum ?? '') || !/^\d+$/.test(size ?? '') || Number(size) > each) no(`${e.id} 的 ${k}=${name}`);
     const f = { name, size: Number(size), sha256: sum };
     if (k === 'file') e.files.push(f); else { if (!/\.(png|jpg)$/.test(name)) no(`${e.id} 的图片 ${name}`); e[k] = f; }
   }
@@ -61,8 +62,8 @@ export function verify(x, read) {
 
 /** 旧清单 → 新目录的条目。old：上一轮的条目，内容没变的沿用原来的提交号和包，不会让用户看到假的更新
  *  返回 { plugins: { id: { meta, release } }, blobs: Map(CNB 上的 标签/文件名 → 内容) } */
-export function load(text, read, old = {}) {
-  const x = parse(text), { n, bad, blobs: raw } = verify(x, read);
+export function load(text, read, old = {}, each = MB) {
+  const x = parse(text, each), { n, bad, blobs: raw } = verify(x, read);
   if (bad.length) throw new Error('旧清单的文件对不上：\n' + bad.join('\n'));
   const plugins = {}, blobs = new Map();
   for (const e of x.list) {

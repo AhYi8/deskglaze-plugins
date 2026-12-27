@@ -6,13 +6,16 @@ import { unpack } from './zip.mjs';
 
 export const PERMS = ['net', 'run', 'window', 'media', 'layer', 'layout'];
 /** 能力，按这个先后写进清单 */
-export const CAPS = ['js', 'run', 'external-open', 'control', 'replaces', 'search', 'theme', 'slot'];
-export const LIMIT = { zip: 8 << 20, total: 8 << 20, each: 1 << 20, most: 20 };
+export const CAPS = ['js', 'run', 'external-open', 'control', 'replaces', 'search', 'theme', 'slot', 'icons'];
+/** 与主程序的 catalog.rs 相同。单个文件不另外限制，只看总共多少 */
+export const LIMIT = { zip: 24 << 20, total: 20 << 20, most: 20 };
+/** 图标压缩包解开后的上限，与主程序的 iconset.rs 相同 */
+const ICONS = { total: 128 << 20, most: 8192 }, IMAGE = /\.(png|jpe?g|webp|bmp|ico)$/i;
 const EXT = ['.jpg', '.ini', '.ps1', '.py', '.js', '.lua', '.txt', '.json', '.md', '.svg', '.png', '.ico'];
 /** Windows 把这些当设备，不管后面跟什么扩展名 */
 const DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i;
 /** 决定插件能做什么的键：写两遍或按语言分开写，不同版本的程序可能读出不同的结果 */
-const ONCE = ['version', 'api', 'js', 'run', 'permissions', 'slot', 'place', 'panel', 'control', 'replaces', 'search', 'timeout', 'memory'];
+const ONCE = ['version', 'api', 'js', 'run', 'permissions', 'slot', 'place', 'panel', 'control', 'replaces', 'search', 'timeout', 'memory', 'icons'];
 
 /** 图片的 [扩展名, 宽, 高] */
 export function dims(b) {
@@ -27,6 +30,26 @@ export function picture(kind, name, b) {
   const [, w, h] = d;
   if (kind === 'icon' ? !(w === h && w >= 128 && w <= 512) : !(w === h * 2 && w >= 480 && w <= 1440)) return `${name} 尺寸不对：${w}×${h}`;
   return b.length > (kind === 'icon' ? 64 : 400) * 1024 ? `${name} 太大` : '';
+}
+
+/** 图标包有什么问题。files：[{ name, data }]。压缩包只能是 icons= 写的那个，里面只能有图片 */
+export function icons(lines, files) {
+  const errs = [], of = k => lines.filter(l => l.k === k && l.v), zips = of('icons').map(l => l.v), pairs = [...of('icon_app'), ...of('icon_sys')];
+  // 写了 {@设置} 的，用哪个由用户选
+  const free = zips.some(z => z.includes('{@')), inside = new Set(files.map(f => f.name.toLowerCase()));
+  for (const z of zips) if (!z.includes('{@') && !(z.toLowerCase().endsWith('.zip') && files.some(f => f.name === z))) errs.push(`icons=${z}：没有这个 .zip 文件`);
+  for (const f of files.filter(f => f.name.toLowerCase().endsWith('.zip'))) {
+    if (!free && !zips.includes(f.name)) { errs.push(`${f.name}：不收压缩包，只有 icons= 写的图标包可以`); continue; }
+    try {
+      for (const { name } of unpack(f.data, ICONS)) { if (IMAGE.test(name)) inside.add(name.split('/').at(-1).toLowerCase()); else errs.push(`${f.name} 里只能放图片：${name}`); }
+    } catch (e) { errs.push(`${f.name}：${e.message}`); }
+  }
+  for (const l of pairs) {
+    const i = l.v.lastIndexOf('|'), n = l.v.slice(i + 1).trim();
+    if (i < 1 || !IMAGE.test(n)) errs.push(`${l.k}=${l.v}：要写成 名字 | 图片`); else if (!n.includes('{@') && !inside.has(n.toLowerCase())) errs.push(`${l.k} 用到的 ${n} 不存在`);
+  }
+  if ((zips.length || pairs.length) && !(Number(lines.find(l => l.k === 'api')?.v) >= 6)) errs.push('用了 icons=、icon_app= 或 icon_sys=，要写 api=6');
+  return errs.slice(0, 8);
 }
 
 /** 清单的每一行：{ k 键, lang 语言, v 值 }，规则与 plugin.rs 的 parse_in 相同 */
@@ -46,7 +69,7 @@ export function describe(lines) {
   // 网址、系统设置页和内置命令之外的都算打开程序；里面有变量的说不准，也算
   const opens = lines.filter(l => ['menu', 'ui', 'island'].includes(l.k)).flatMap(l => [...l.v.matchAll(/(?:^|[\s|])open=("[^"]*"|\S+)/g)].map(m => m[1].replace(/"/g, '')));
   const risky = opens.filter(o => o && !/^(https?:\/\/|ms-settings:|:)/i.test(o));
-  const on = { js: has('js'), run: has('run'), 'external-open': risky.length > 0, control: has('control'), replaces: has('replaces'), search: has('search'), theme: lines.some(l => l.k.startsWith('look_')), slot: has('slot') };
+  const on = { js: has('js'), run: has('run'), 'external-open': risky.length > 0, control: has('control'), replaces: has('replaces'), search: has('search'), theme: lines.some(l => l.k.startsWith('look_')), slot: has('slot'), icons: ['icons', 'icon_app', 'icon_sys'].some(has) };
   const t = k => ({ zh: get(k), ...(get(k, 'en') ? { en: get(k, 'en') } : {}) });
   return { name: t('name'), desc: t('desc'), author: get('author'), tag: get('tag'), version: get('version'), api: /^\d{1,4}$/.test(get('api')) ? Number(get('api')) : 0, permissions: perms(get('permissions')), capabilities: CAPS.filter(c => on[c]), entry: { js: get('js'), run: get('run') }, risky };
 }
@@ -54,11 +77,11 @@ export function describe(lines) {
 /** 检查作者发布的安装包。返回 { errs 不合规的, files, meta } */
 export function inspect(id, version, zip) {
   const errs = [], bad = m => { errs.push(m); };
-  if (zip.length > LIMIT.zip) return { errs: ['安装包超过 8 MB'] };
+  if (zip.length > LIMIT.zip) return { errs: ['安装包超过 24 MB'] };
   let files; try { files = unpack(zip, LIMIT); } catch (e) { return { errs: [e.message] }; }
   for (const { name } of files) {
     if (!NAME.test(name) || DEVICE.test(name)) bad(`${name}：文件名不行。只能放在最外层，用字母、数字、-、_ 和 .`);
-    else if (!EXT.includes(path.extname(name).toLowerCase())) bad(`${name}：不支持这种文件`);
+    else if (![...EXT, '.zip'].includes(path.extname(name).toLowerCase())) bad(`${name}：不支持这种文件`);
   }
   const m = files.find(f => f.name === 'plugin.ini');
   if (!m) return { errs: [...errs, '最外层没有 plugin.ini'] };
@@ -77,6 +100,7 @@ export function inspect(id, version, zip) {
   if (js && (!js.endsWith('.js') || !files.some(f => f.name === js))) bad(`js=${js}：安装包里没有这个 .js 文件`);
   if (d.capabilities.some(c => ['js', 'control', 'replaces', 'search', 'theme'].includes(c)) && d.api < 4) bad('用了 js=、control=、replaces=、search= 或 look_，要写 api=4');
   if (d.permissions.some(p => ['layer', 'layout'].includes(p)) && d.api < 5) bad('用了 layer、layout 权限，要写 api=5');
+  for (const e of icons(lines, files)) bad(e);
   if (lines.some(l => /^(flash|opt)_/.test(l.k))) bad('flash_、opt_ 只有官方的灵动岛能用');
   return { errs, files, meta: d };
 }
