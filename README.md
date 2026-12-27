@@ -78,7 +78,7 @@ every=60
 - 只收源码：不收 exe、dll、压缩包，也不收混淆过的脚本。[图标包](docs/js.md#图标包)的图片压缩包除外，里面只能放图片
 - 脚本不能下载并执行其他代码，不能要求管理员权限，不能收集个人信息
 - 会联网的，在 `desc` 里写明连接哪个网站
-- 用了 `js=`、`look_`、`replaces=`、`control=` 或 `search=` 的，要写 `api=4`；用了 `layer` 或 `layout` 权限的写 `api=5`；用了 `icons=`、`icon_app=` 或 `icon_sys=` 的写 `api=6`；只声明真正用到的 `permissions`
+- 用了 `js=`、`look_`、`replaces=`、`control=` 或 `search=` 的，要写 `api=4`；用了 `layer` 或 `layout` 权限的写 `api=5`；用了 `icons=`、`icon_app=` 或 `icon_sys=` 的写 `api=6`；用了 `ipc` 权限的写 `api=7`；只声明真正用到的 `permissions`
 - 能用内置变量做到的，不要启动脚本，更省资源
 
 ## 安全

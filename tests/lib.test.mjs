@@ -83,7 +83,7 @@ test('插件：不合规的都说得出原因', () => {
   const has = (r, m) => assert.match(r.errs.join('\n'), m);
   has(see({}, {}, '1.0.1'), /不一致/); has(see({ version: '1.0' }), /三段/); has(see({ api: null }), /api=/); has(see({ permissions: 'net,root' }), /root/);
   has(see({ 'permissions.en': 'run' }), /permissions= 只能写一次/); has(see({ 'js ': 'other.js' }), /js= 只能写一次/);
-  has(see({ permissions: 'layer' }), /api=5/); has(see({ js: 'x.js' }), /没有这个/); has(see({ flash_net: '1' }), /灵动岛/); has(see({ name: '' }), /缺少 name/);
+  has(see({ permissions: 'layer' }), /api=5/); has(see({ permissions: 'ipc' }), /api=7/); has(see({ js: 'x.js' }), /没有这个/); has(see({ flash_net: '1' }), /灵动岛/); has(see({ name: '' }), /缺少 name/);
   for (const n of ['a/b.js', '..\\x.js', 'CON.txt', 'x.exe', 'x.zip', 'a.js.', 'a:b.js', '中.js']) assert.ok(see({}, { [n]: Buffer.from('1') }).errs.length, n);
   has(see({}, { 'plugin.ini': null }), /plugin\.ini/); has(see({}, { 'plugin.ini': Buffer.from([0xff, 0x3d]) }), /UTF-8/);
 });

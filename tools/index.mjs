@@ -31,7 +31,7 @@ const kindFile = path.join(root, 'kinds.txt');
 const kinds = new Map((fs.existsSync(kindFile) ? fs.readFileSync(kindFile, 'utf8') : '').split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')).map(l => l.split('=').map(s => s.trim())));
 
 // JS 插件能声明的权限
-const PERMS = ['net', 'run', 'window', 'media', 'layer', 'layout'];
+const PERMS = ['net', 'run', 'window', 'media', 'layer', 'layout', 'ipc'];
 
 const errs = [], out = [], more = [];
 // 程序最多显示 12 个字，名字不能以冒号开头
@@ -91,6 +91,7 @@ for (const id of fs.readdirSync(dir).sort()) {
   for (const e of icons(linesOf(raw), all)) bad(e);
   const perms = get('permissions').split(',').map(p => p.trim()).filter(Boolean), odd = perms.find(p => !PERMS.includes(p));
   if (odd) bad(`permissions 里没有 ${odd}，可用 ${PERMS.join('、')}`);
+  if (perms.includes('ipc') && Number(api || 0) < 7) bad('用了 ipc 权限，要写 api=7');
   // 岛的外观和内置功能只听官方的灵动岛，别的插件写了没有用
   const own = ini.split(/\r?\n/).find(l => /^(flash|opt)_/.test(l));
   if (own && id !== 'island') bad(`${own.split('=')[0]} 只有灵动岛插件能用`);

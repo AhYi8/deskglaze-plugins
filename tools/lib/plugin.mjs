@@ -4,7 +4,7 @@ import path from 'node:path';
 import { NAME, ver } from './util.mjs';
 import { unpack } from './zip.mjs';
 
-export const PERMS = ['net', 'run', 'window', 'media', 'layer', 'layout'];
+export const PERMS = ['net', 'run', 'window', 'media', 'layer', 'layout', 'ipc'];
 /** 能力，按这个先后写进清单 */
 export const CAPS = ['js', 'run', 'external-open', 'control', 'replaces', 'search', 'theme', 'slot', 'icons'];
 /** 与主程序的 catalog.rs 相同。单个文件不另外限制，只看总共多少 */
@@ -100,6 +100,7 @@ export function inspect(id, version, zip) {
   if (js && (!js.endsWith('.js') || !files.some(f => f.name === js))) bad(`js=${js}：安装包里没有这个 .js 文件`);
   if (d.capabilities.some(c => ['js', 'control', 'replaces', 'search', 'theme'].includes(c)) && d.api < 4) bad('用了 js=、control=、replaces=、search= 或 look_，要写 api=4');
   if (d.permissions.some(p => ['layer', 'layout'].includes(p)) && d.api < 5) bad('用了 layer、layout 权限，要写 api=5');
+  if (d.permissions.includes('ipc') && d.api < 7) bad('用了 ipc 权限，要写 api=7');
   for (const e of icons(lines, files)) bad(e);
   if (lines.some(l => /^(flash|opt)_/.test(l.k))) bad('flash_、opt_ 只有官方的灵动岛能用');
   return { errs, files, meta: d };
