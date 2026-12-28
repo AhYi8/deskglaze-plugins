@@ -98,7 +98,7 @@ draw();
 | --- | --- |
 | `js` | 脚本文件名，直接放在插件文件夹里，以 `.js` 结尾 |
 | `version` | 插件自己的版本，如 `1.0.0` |
-| `api` | 需要的能力版本。用到本文的任何内容都写 `4`，用到[图层](#图层桌面小组件和宠物)的写 `5`，用到[图标包](#图标包)的写 `6` |
+| `api` | 需要的能力版本。用到本文的任何内容都写 `4`，用到[图层](#图层桌面小组件和宠物)的写 `5`，用到[图标包](#图标包)的写 `6`，用到[图标和顶栏各块的位置](#dock-图标和顶栏各块的位置)的写 `8` |
 | `permissions` | 要用的[权限](#权限)，逗号隔开 |
 | `replaces` | [代替顶栏的内置模块](#放到顶栏任意位置代替内置模块) |
 | `control` | [控制中心](#控制中心)里的形状：`tile`、`row`、`button` |
@@ -120,7 +120,7 @@ permissions=net,media
 | --- | --- |
 | `net` | `fetch` |
 | `run` | `desk.run`，以及用 `desk.open` 打开程序和文件 |
-| `window` | 收到当前窗口的标题和程序名 |
+| `window` | 收到当前窗口的标题和程序名；写了 `api=8` 和 `layer` 的，还能知道 Dock 和顶栏上的应用名 |
 | `media` | 收到正在播放的歌曲 |
 | `layer` | 在屏幕任意位置显示内容，见[图层](#图层桌面小组件和宠物) |
 | `layout` | 知道各个窗口的位置和大小，没有标题和程序名 |
@@ -144,6 +144,7 @@ permissions=net,media
 | `desk.island({ text, sub, icon, color, value, level })` | 上[灵动岛](writing.md#灵动岛)，`null` 是下岛。清单里要写 `island=1` |
 | `desk.control({ text, sub, icon, check, value, act })` | [控制中心](#控制中心)里的内容，`null` 是清空 |
 | `desk.layer(名字, { x, y, w, h, draw, … })` | 在屏幕任意位置放一块画布，`null` 是拿掉。见[图层](#图层桌面小组件和宠物) |
+| `desk.dock.poke(id, { x, y })` | 拨一下 Dock 上的图标，见[和 Dock 图标互动](#和-dock-图标互动) |
 | `desk.notify({ title, sub, icon })` | 弹一条提醒，10 分钟内最多 5 条 |
 | `desk.open(目标, 参数)` | 打开网页或[内置命令](#可以打开的命令)；打开程序和文件要 `run` 权限 |
 
@@ -393,6 +394,55 @@ desk.layer('clock', null);      // 拿掉
 ```
 
 收起来的、没有打开的不会出现，用之前先判断有没有。
+
+### Dock 图标和顶栏各块的位置
+
+> 要写 `api=8`，0.2.5 之后的版本才有。没写的插件收到的和上面一样。
+
+写了 `api=8`，`space` 事件里会多出每一块的位置：
+
+```js
+{ dock: { …, items: [{ id, kind, x, y, w, h, name }] },  // Dock 上的图标，从头到尾
+  bar: { …, parts: [{ id, kind, x, y, w, h, name }] } }  // 顶栏上的各块
+```
+
+| 项 | 说明 |
+| --- | --- |
+| `x` `y` `w` `h` | 屏幕上的位置，和图层同一套坐标，可以直接拿来放图层。鼠标经过、图标放大时会跟着变 |
+| `id` | 编号，主程序这次运行里不变，重启后会变，不要存下来。同一个应用在 Dock 和顶栏上的编号一样 |
+| `kind` | 是什么，见下表 |
+| `name` | 应用或插件的名字，要再声明 `window` 权限。托盘图标没有名字 |
+
+| `dock.items` 的 `kind` | | `bar.parts` 的 `kind` | |
+| --- | --- | --- | --- |
+| `app` | 应用 | `app` | 应用按钮、窗口按钮 |
+| `group` | 几个应用叠成的一组 | `logo` `start` `user` | 左上角标志、开始、用户 |
+| `apps` | 应用面板 | `title` `menu` | 当前应用名、应用菜单 |
+| `settings` | 设置 | `tray` `more` `ime` | 托盘图标、更多、输入法 |
+| `bin` | 回收站 | `desktop` | 虚拟桌面 |
+| `tray` | 放在 Dock 上的托盘 | `control` `clock` `bell` | 控制中心、时钟、通知 |
+| `plugin` | 插件小组件 | `plugin` | 插件 |
+
+以后可能会有新的 `kind`，不认识的跳过就好。
+
+### 和 Dock 图标互动
+
+`desk.dock.poke(id, { x, y })` 把 Dock 上的图标往那边拨一下，它自己晃着弹回来，要 `layer` 权限和 `api=8`：
+
+```js
+desk.on('space', s => {
+  const icon = s.dock?.items?.find(i => i.kind === 'app');
+  if (icon) desk.dock.poke(icon.id, { x: 12, y: 0 }); // 往右拨 12
+});
+desk.dock.poke(id); // 不写往哪边：朝屏幕里弹一下
+```
+
+- `x`、`y` 是屏幕方向上拨出去多远，太大的会按图标大小收住。
+- 只是图标在动，点击的位置和下面的指示点不变。连着拨会叠在一起，正晃得厉害时多出来的不理。
+- Dock 收起来、全屏，或者用户关了系统的动画效果时不会动。
+- 只能拨 Dock 上的图标，顶栏上的不行。
+
+完整的例子见[拨图标的爪子](https://github.com/perfree/deskglaze/tree/main/examples/plugins/dock-paw)：一只爪子伸到图标旁边，把它拨得晃一晃。
 
 ## 放到顶栏任意位置、代替内置模块
 

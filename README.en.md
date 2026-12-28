@@ -83,7 +83,7 @@ every=60
 - Source code only: no exe, dll or archives, and no obfuscated scripts. The image zip of an [icon pack](docs/js.md#图标包) is the exception, and it may only contain images
 - Scripts must not download and run other code, ask for administrator rights or collect personal information
 - If it goes online, say in `desc` which site it connects to
-- Write `api=4` if you use `js=`, `look_`, `replaces=`, `control=` or `search=`; `api=5` for the `layer` or `layout` permission; `api=6` for `icons=`, `icon_app=` or `icon_sys=`. Only declare the `permissions` you really use
+- Write `api=4` if you use `js=`, `look_`, `replaces=`, `control=` or `search=`; `api=5` for the `layer` or `layout` permission; `api=6` for `icons=`, `icon_app=` or `icon_sys=`; `api=8` for `dock.items`, `bar.parts` or `desk.dock.poke`. Only declare the `permissions` you really use
 - If built-in variables can do it, don't start a script; it uses fewer resources
 
 ## Security
