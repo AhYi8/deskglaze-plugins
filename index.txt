@@ -1,6 +1,6 @@
 # 自动生成，不要手改
-ref=75a4347e64463185ccfb042549f763ce41a14037
-time=1798383391
+ref=f6539bdfe5be91ba1631adaaaf227b6e332ccc54
+time=1798425292
 top=island
 tag=效率
 tag.en=Productivity
@@ -221,13 +221,16 @@ name.en=File search
 desc.en=Instant local file search powered by Arke or Everything
 author=AhYi8
 tag=效率
-version=1.0.0
+version=1.1.0
 api=7
 permissions=ipc,run
+file=README.md|5bd814488cf7f41f9b435ea1e4a8b922f181b6a9b3fc7727c2ee73eeb48f5baa|3365
 file=arke.js|9126df34788a15d9b5eb57c323eed7e5aa6738640967b7168c867a47cdf0518c|6093
 file=everything.js|936565b5d5d76a73e0f5dc82039830a58ee49f64e4cb168d661bf453a9ad12f4|7418
-file=main.js|aa14a861eaa005e9cedadde59ff0f46897add803aa164433afbc626d528e69f3|24965
-file=plugin.ini|7aacf119e3d2d9246537e2496d9893bb4a06e64777b8dadbd3f06336dffe4758|1839
+file=main.js|1c8b70f3af05081054afe484ef947ad46feb5bde0a712ea6dfd737a0d0636736|30369
+file=plugin.ini|a4568876978dafe1232bbe0d65fb9b6930abaa45b5a94887f2075f2268cc928b|2253
+file=preview.js|7e0519783cc5416df996456288eb10ac2001c4357647b4fc506c009f7e2ebb7b|16314
+file=qlite-setup.png|374d3bfb4c10c58656ab48be7f1ce0c3be89fc95f54f7c6ef60920950c0b1b06|63134
 
 [github]
 name=GitHub 仓库动态
