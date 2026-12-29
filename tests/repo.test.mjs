@@ -23,6 +23,9 @@ test('登记写错时说得出原因', () => {
   const r = repoFiles(), ok = { id: 'a1', repo: 'a/b', repositoryId: 1, ownerId: 1, channel: 'stable', category: '生活', license: 'MIT', status: 'active' };
   const no = (x, m, file = `${x.id}.json`) => assert.throws(() => check({ ...r, regs: [{ file, r: x }] }), m);
   check({ ...r, regs: [{ file: 'a1.json', r: ok }] });
+  const official = { ...ok, id: 'island', repo: 'perfree/deskglaze-island', repositoryId: 1516200985, ownerId: 34746579, takeover: true };
+  check({ ...r, regs: [{ file: 'island.json', r: official }] });
+  for (const patch of [{repo:'other/island'}, {ownerId:2}, {repositoryId:2}, {takeover:false}]) no({ ...official, ...patch }, /保留/);
   no({ ...ok, id: 'island' }, /保留/); no({ ...ok, id: 'nul' }, /保留/); no({ ...ok, id: 'weather' }, /takeover/); no(ok, /文件名/, 'x.json');
   for (const repo of ['https://github.com/a/b', 'a/b?x', '../b', 'a/..', 'a%2fb/c', 'a/b/c']) no({ ...ok, repo }, /repo/);
   no({ ...ok, more: 1 }, /不认识/); no({ ...ok, status: 'on' }, /status/);
@@ -47,6 +50,7 @@ test('API 10 examples, template, official provider and permission schema stay al
   assert.deepEqual(perms.items.enum, PERMS);
   execFileSync(process.execPath, ['tools/index.mjs'], { cwd: root });
   const legacy = read('plugins/island/plugin.ini');
+  assert.equal(legacy.split(/\r?\n/).filter(s=>/^set(?:\.en)?=idle .*switch 0$/.test(s)).length, 2);
   assert.match(legacy, /^place=island$/m);
   assert.doesNotMatch(legacy, /^(api|provides|js)=/m);
   assert.match(read('examples/plugins/island/plugin.ini'), /^provides=island-host$/m);

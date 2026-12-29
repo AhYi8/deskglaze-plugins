@@ -15,7 +15,10 @@ export function registry(list, { owned, kinds }) {
     const odd = Object.keys(r).filter(k => !['id', 'repo', 'repositoryId', 'ownerId', 'channel', 'category', 'license', 'status', 'takeover'].includes(k));
     if (odd.length) bad(`不认识 ${odd.join('、')}`);
     if (!ID.test(r.id ?? '') || file !== `${r.id}.json`) bad('id 要和文件名一致，用小写字母、数字和连字符，2–32 个字符');
-    if (RESERVED.includes(r.id) || /^(con|prn|aux|nul|com\d|lpt\d)$/.test(r.id)) bad('这个名字保留');
+    // Only the first-party release feed may share the legacy island ID.
+    const official = r.id === 'island' && r.repo === 'perfree/deskglaze-island' &&
+      r.repositoryId === 1516200985 && r.ownerId === 34746579 && r.takeover === true;
+    if ((RESERVED.includes(r.id) && !official) || /^(con|prn|aux|nul|com\d|lpt\d)$/.test(r.id)) bad('这个名字保留');
     if (owned.includes(r.id) && r.takeover !== true) bad('旧商店里已经有这个插件；确认转交后由维护者写上 "takeover": true');
     if (!REPO.test(r.repo ?? '')) bad('repo 写成 作者/仓库');
     if (repos.has(r.repo?.toLowerCase())) bad('一个仓库只收一个插件');
