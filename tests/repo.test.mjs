@@ -45,6 +45,7 @@ test('API 10 examples, template, official provider and permission schema stay al
   const perms = schema('index-v2').$defs.release.properties.permissions;
   assert.equal(perms.maxItems, PERMS.length);
   assert.deepEqual(perms.items.enum, PERMS);
+  execFileSync(process.execPath, ['tools/index.mjs'], { cwd: root });
   const legacy = read('plugins/island/plugin.ini');
   assert.match(legacy, /^place=island$/m);
   assert.doesNotMatch(legacy, /^(api|provides|js)=/m);

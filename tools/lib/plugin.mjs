@@ -76,7 +76,7 @@ export function describe(lines) {
 }
 
 /** 目录插件、独立作者安装包共用 API 10 规则。 */
-export function extensions(lines, bad) {
+export function extensions(lines, bad, { legacyIsland = false } = {}) {
   const get = key => lines.find(l => l.k === key && !l.lang)?.v || '';
   const perms = get('permissions').split(',').map(p => p.trim());
   const provider = get('provides') === 'island-host';
@@ -85,7 +85,7 @@ export function extensions(lines, bad) {
   if (Number(get('api') || 0) < 10 && (perms.some(p => NEW_PERMS.includes(p)) || lines.some(l => keys.includes(l.k)))) bad('新权限或扩展点需要 api=10');
   if (get('provides') && !provider) bad('provides 仅支持 island-host');
   if (provider && (get('slot') || get('js') && !perms.includes('island'))) bad('灵动岛不支持插槽，JS 提供者需声明 island 权限');
-  if (!provider && lines.some(l => /^(flash|opt)_/.test(l.k))) bad('灵动岛选项需要 provides=island-host');
+  if (!provider && !legacyIsland && lines.some(l => /^(flash|opt)_/.test(l.k))) bad('灵动岛选项需要 provides=island-host');
   if (get('instance') && (provider || get('slot'))) bad('灵动岛和插槽不支持多实例');
   for (const k of single) {
     if (lines.filter(l => l.k === k).length > 1) bad(k + '= 只能写一次');

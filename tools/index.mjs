@@ -91,7 +91,8 @@ for (const id of fs.readdirSync(dir).sort()) {
   const perms = get('permissions').split(',').map(p => p.trim()).filter(Boolean), odd = perms.find(p => !PERMS.includes(p));
   if (odd) bad(`permissions 里没有 ${odd}，可用 ${PERMS.join('、')}`);
   if (perms.includes('ipc') && Number(api || 0) < 7) bad('用了 ipc 权限，要写 api=7');
-  extensions(linesOf(raw), bad);
+  const legacyIsland = id === 'island' && get('place') === 'island' && !['api','provides','js','run','permissions'].some(get);
+  extensions(linesOf(raw), bad, { legacyIsland });
   if (big && [...get('author')].length > 24) bad('author 最多 24 个字');
   (big ? more : out).push(`[${id}]`, `name=${get('name')}`, `desc=${get('desc')}`, ...['name.en', 'desc.en'].filter(get).map(k => `${k}=${get(k)}`), `author=${get('author')}`, `tag=${kinds.get(id) ?? (renamed(get('tag')) || '其他')}`, ...(get('run') && !get('js') ? ['run=1'] : []), ...['version', 'api'].filter(get).map(k => `${k}=${get(k)}`), ...(perms.length ? [`permissions=${perms.join(',')}`] : []), ...pics, ...files, '');
 }
