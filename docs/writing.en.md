@@ -668,7 +668,13 @@ Both [Dynamic Island](https://github.com/perfree/deskglaze-island) and [Orbit](h
 | `opt_width` | Expanded width in logical pixels, 440–720. Overrides `opt_size`. |
 | `opt_header` | Custom navigation height, up to 96. Defaults to 0. |
 | `opt_motion` | For example, `80,24,180,27` sets hover, thin-line hover and leave delays in milliseconds, then spring angular frequency. Ranges are 10–1000, 10–1000, 50–2000 and 12–40. When using `frame.transition`, the provider interprets the fourth field and `flash_bounce`. |
-| `opt_press` | `0` opens on hover, `1` opens on click. |
+| `opt_press` | `0` opens on hover, `1` opens on click, `2` previews on hover and opens on click. |
+| `opt_context` | Set to 1 for preview, maximized, covered and pass-through states in `surface.context`. The app filename requires the `window` permission. |
+| `opt_avoid`, `opt_avoid_apps` | `0` keeps the layout, `1` shows a thin line when maximized or covered, `2` also passes pointer events through. Hold Shift for one second to interact. A comma-separated list of executable names requires the `window` permission. |
+| `opt_slots` | 1 to 4 slots, default 2. The host reads `opt_left`, `opt_right`, `opt_third` and `opt_fourth` in order using the same values. |
+| `opt_min_width` | Minimum idle pill width, up to 600. Set to 0 for automatic sizing. |
+| `opt_parts`, `opt_span` | Limit the number of side-by-side activities (1 to 4) and total width (240 to 860). |
+| `opt_overview` | Set to 1 for CPU, memory, timers and permitted activity summaries in `surface.overview` on the expanded Home page. Bind `page.N` to open page index N from the current snapshot. |
 | `opt_left`, `opt_right` | `0` blank, `1` clock, `2` date, `3` weather, `4` CPU, `5` memory, `6` battery |
 | `opt_city` | Weather city. DeskGlaze queries Open-Meteo only when weather is selected and a city is set. |
 | `opt_lines` | Number of expanded lyric lines. The official island offers 0, 1, 3 or 5. |
@@ -792,6 +798,8 @@ if (s.surface?.motion === 1) {
 | Background | Set `frame.bg` and `frame.opacity` (0–1). Media layouts can use the optional `surface.tone` (#RRGGBB) to tint the background. Set `frame.blend:true` to let `opt_blend` blend a custom background into the top bar. |
 
 **Declare hit regions separately.** For example, a cover at `{x:18,y:top+4,w:74,h:74}` can open the player with `{x:18,y:4,w:74,h:74,bind:'player'}` in `frame.controls`. Body hits exclude the tabs and header height. Outgoing frames cannot trigger actions.
+
+On the expanded media page, use a `source:'media.words'` layer in `frame.layers` for the active row when the provider has the `media` permission, `surface.motion === 1` and `surface.data.wordLine` is true. DeskGlaze highlights that row using the original timestamps. Draw the other rows yourself. When word timing is unavailable, draw all rows using `data.lyrics` and `data.line`.
 
 This is optional in API 10. Keep static layouts when `surface.motion` is absent. Slot `cover` and `meter` rectangles and `frame.logos` still work. Draw a given resource only once. Avoid sending layouts on a JS animation timer.
 

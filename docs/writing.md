@@ -667,7 +667,13 @@ flash_jobs=1
 | `opt_width` | 自定义展开宽度，440～720 逻辑像素，优先于 `opt_size` |
 | `opt_header` | 自绘导航高度，最多 96，默认 0 |
 | `opt_motion` | 如 `80,24,180,27`，依次为普通悬停、细线悬停、离开延时（毫秒）和动画弹簧角频率。前三项范围为 10–1000、10–1000、50–2000，最后一项为 12–40。返回 `frame.transition` 时第四项和 `flash_bounce` 由插件自行解释。 |
-| `opt_press` | `0` 悬停展开，`1` 点击展开 |
+| `opt_press` | `0` 悬停展开，`1` 点击展开，`2` 悬停预览、点击展开 |
+| `opt_context` | 设为 1 后，`surface.context` 提供预览、最大化、遮挡和穿透状态。读取应用文件名需要 `window` 权限。 |
+| `opt_avoid`、`opt_avoid_apps` | `0` 保持原样，`1` 最大化或遮挡时收为细线，`2` 同时穿透鼠标，按住 Shift 一秒恢复交互。指定应用时用逗号分隔可执行文件名，需要 `window` 权限。 |
+| `opt_slots` | 1 到 4 项，默认 2。依次读取 `opt_left`、`opt_right`、`opt_third` 和 `opt_fourth`，取值相同。 |
+| `opt_min_width` | 空闲胶囊最小宽度，0 自适应，最大 600。 |
+| `opt_parts`、`opt_span` | 开启并排后限制活动数量（1 到 4）和总宽度（240 到 860）。 |
+| `opt_overview` | 设为 1 后，展开首页的 `surface.overview` 包含 CPU、内存、计时和权限允许的活动摘要。绑定 `page.N` 可以跳到当前快照中索引为 N 的页面。 |
 | `opt_left`、`opt_right` | `0` 留空，`1` 时钟，`2` 日期，`3` 天气，`4` CPU，`5` 内存，`6` 电量 |
 | `opt_city` | 天气城市，选用天气并填写后才联网查询 Open-Meteo |
 | `opt_lines` | 展开显示歌词行数，官方岛提供 0、1、3、5 |
@@ -791,6 +797,8 @@ if (s.surface?.motion === 1) {
 | 背景 | 设置 `frame.bg` 和 `frame.opacity`（0–1）。若想跟随专辑颜色，可读取媒体页可选的 `surface.tone`（#RRGGBB）。`frame.blend:true` 允许自定义背景按 `opt_blend` 融入顶栏。 |
 
 **点击区单独声明。** 例如展开页的封面放在 `{x:18,y:top+4,w:74,h:74}`，点击打开播放器要另外在 `frame.controls` 放 `{x:18,y:4,w:74,h:74,bind:'player'}`。点击区以正文为原点，不加页签和自绘导航高度。旧画面只用于绘制，不能触发操作。
+
+展开音乐页时，如果有 `media` 权限且 `surface.motion === 1`、`surface.data.wordLine` 为真，可在 `frame.layers` 中为当前行放置 `source:'media.words'` 图层。宿主按原始时间高亮这一行，其他行仍由插件绘制。没有逐字时间时，使用 `data.lyrics` 和 `data.line` 绘制普通歌词。
 
 这是 API 10 的可选能力。没有 `surface.motion` 时保留静态布局。旧的分段 `cover`、`meter` 和 `frame.logos` 写法仍可用。使用新图层时，同一位置只画一次。不要用 JS 定时器逐帧发送布局。
 
