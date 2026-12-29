@@ -14,19 +14,57 @@ function Read-TimeOfDay([string]$value) {
     }
 }
 
+function Get-ThemeSchedule([DateTimeOffset]$now, [TimeZoneInfo]$zone, [TimeSpan]$lightAt, [TimeSpan]$darkAt) {
+    $today = [TimeZoneInfo]::ConvertTime($now, $zone).Date
+    $times = @($lightAt, $darkAt) | Sort-Object
+    $changes = @{}
+    foreach ($day in -1, 0, 1) {
+        foreach ($time in $times) {
+            $wall = $today.AddDays($day) + $time
+            # 跳过的时间顺延到首个有效分钟；重复的时间取较大的 UTC 偏移，即第一次。
+            while ($zone.IsInvalidTime($wall)) { $wall = $wall.AddMinutes(1) }
+            $offset = if ($zone.IsAmbiguousTime($wall)) {
+                $zone.GetAmbiguousTimeOffsets($wall) | Sort-Object -Descending | Select-Object -First 1
+            } else { $zone.GetUtcOffset($wall) }
+            $at = [DateTimeOffset]::new($wall, $offset)
+            # 两个时间落在同一瞬间时，以原定时间较晚的模式为准。
+            $changes[$at.ToUnixTimeSeconds()] = @{ At = $at; Dark = $time -eq $darkAt }
+        }
+    }
+    foreach ($stamp in ($changes.Keys | Sort-Object)) {
+        $change = $changes[$stamp]
+        if ($change.At -gt $now) {
+            return @{ Dark = $current.Dark; Next = $change.At; NextDark = $change.Dark }
+        }
+        $current = $change
+    }
+}
+
+function Send-ThemeChange {
+    $api = Add-Type -PassThru -Namespace AutoTheme -Name Settings -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+public static extern IntPtr SendMessageTimeoutW(IntPtr hwnd, uint msg, UIntPtr wp,
+    string lp, uint flags, uint timeout, ref UIntPtr result);
+'@
+    # HWND_BROADCAST / WM_SETTINGCHANGE。SMTO_ABORTIFHUNG，每个窗口最多等待 200 毫秒。
+    $result = [UIntPtr]::Zero
+    $sent = $api::SendMessageTimeoutW([IntPtr]0xffff, 0x001a, [UIntPtr]::Zero,
+        'ImmersiveColorSet', 2, 200, [ref]$result)
+    return $sent -ne [IntPtr]::Zero
+}
+
 function Set-ColorMode([int]$light) {
+    $pending = Join-Path $env:DESKGLAZE_DATA 'notify.pending'
     $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Microsoft\Windows\CurrentVersion\Themes\Personalize')
     try {
         $names = @('SystemUsesLightTheme', 'AppsUseLightTheme') | Where-Object { $key.GetValue($_) -ne $light }
-        if (!$names) { return }
-        $api = Add-Type -PassThru -Namespace AutoTheme -Name Settings -MemberDefinition @'
-[DllImport("user32.dll", CharSet = CharSet.Unicode)]
-public static extern bool SendNotifyMessage(IntPtr hwnd, uint msg, UIntPtr wp, string lp);
-'@
+        if (!$names -and ![IO.File]::Exists($pending)) { return }
+        # 广播失败或进程中断时，即使注册表已经更新，下次仍会补发通知。
+        [IO.File]::WriteAllText($pending, '')
         foreach ($name in $names) { $key.SetValue($name, $light, [Microsoft.Win32.RegistryValueKind]::DWord) }
-        # 通知各窗口重新读取配色。无需重启资源管理器。
-        [void]$api::SendNotifyMessage([IntPtr]0xffff, 0x001a, [UIntPtr]::Zero, 'ImmersiveColorSet')
     } finally { $key.Dispose() }
+    if (!(Send-ThemeChange)) { throw 'ThemeNotificationFailed' }
+    [IO.File]::Delete($pending)
 }
 
 $title = Localize '日夜模式' 'Auto Theme'
@@ -40,15 +78,10 @@ if ($null -eq $light -or $null -eq $dark -or $light -eq $dark) {
     exit
 }
 
-# 哪种模式先开始，当前就处于另一种模式。用本地日期计算跨午夜的下一次切换。
-$now = [datetime]::Now
-$nextLight = $now.Date + $light
-$nextDark = $now.Date + $dark
-if ($nextLight -le $now) { $nextLight = $nextLight.AddDays(1) }
-if ($nextDark -le $now) { $nextDark = $nextDark.AddDays(1) }
-$scheduledDark = $nextLight -lt $nextDark
-$next = if ($scheduledDark) { $nextLight } else { $nextDark }
-$wake = ([DateTimeOffset]$next).ToUnixTimeSeconds()
+$now = [DateTimeOffset]::Now
+$schedule = Get-ThemeSchedule $now ([TimeZoneInfo]::Local) $light $dark
+$next = $schedule.Next
+$wake = $next.ToUnixTimeSeconds()
 
 try {
     # 打开面板也会重新运行。仅在时间表和下一次切换时刻都相同时保留手动选择。
@@ -63,13 +96,17 @@ try {
         if ($saved -eq "$period dark") { $mode = 'dark' }
         if ($saved -eq "$period light") { $mode = 'light' }
     }
-    $night = if ($mode -eq 'auto') { $scheduledDark } else { $mode -eq 'dark' }
+    $night = if ($mode -eq 'auto') { $schedule.Dark } else { $mode -eq 'dark' }
     Set-ColorMode ([int](!$night))
 } catch {
     ' | icon=E7BA color=#FF9F0A'
     '==='
     "title $title"
-    Localize 'text 未能应用配色，请检查当前用户的写入权限。' 'text Could not apply theme. Check write permissions.'
+    if ($_.Exception.Message -eq 'ThemeNotificationFailed') {
+        Localize 'text 配色已写入，窗口通知失败，将自动重试。' 'text Theme saved. Window notification failed. Will retry.'
+    } else {
+        Localize 'text 未能完成配色切换，将自动重试。' 'text Could not finish applying the theme. Will retry.'
+    }
     Localize 'button 重试 | act=retry' 'button Retry | act=retry'
     "wake $([Math]::Min($wake, [DateTimeOffset]::Now.AddMinutes(5).ToUnixTimeSeconds()))"
     exit
@@ -80,7 +117,7 @@ $nightLabel = Localize '深色' 'Dark'
 $autoLabel = Localize '自动' 'Auto'
 $status = if ($mode -eq 'auto') { $autoLabel } else { Localize '临时' 'Temporary' }
 $current = if ($night) { $nightLabel } else { $dayLabel }
-$upcoming = if ($scheduledDark) { $dayLabel } else { $nightLabel }
+$upcoming = if ($schedule.NextDark) { $nightLabel } else { $dayLabel }
 $when = $next.ToString('HH:mm', $inv)
 if ($next.Date -gt $now.Date) { $when = (Localize '明天 ' 'Tomorrow ') + $when }
 
