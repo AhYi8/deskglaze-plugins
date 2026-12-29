@@ -11,6 +11,8 @@ type DGSlot = {
   progress?:number;state?:number;count?:number;camera?:boolean;
 };
 type DGChrome = {
+  context?:{preview:boolean;maximized:boolean;covered:boolean;app:string|null;passing:boolean};
+  overview?:{cpu:number;memory:number;files?:number;clipboard?:number;volume?:number|null;jobs?:number;media?:string|null;timer?:number;watch?:number};
   motion?:1;header?:number;tone?:string;
   chrome?:1;kept?:boolean;pages?:DGPage[];parts?:DGSlot[];dots?:DGSlot[];sensor?:{w:number;h:number};
   alert?:{kind:'message'|'volume'|'power';level:number|null;sub:boolean;tip:boolean;h:number};
@@ -22,7 +24,7 @@ type DGTransition = {
 };
 type DGVisual = DGRect & {id?:string;radius?:number;follow?:boolean;unit?:number} & (
   {source?:'canvas';draw:string[]} |
-  {source:'media.art'|'media.meter'|`notification.${0|1|2|3|4|5}`;draw?:string[]}
+  {source:'media.art'|'media.meter'|'media.words'|`notification.${0|1|2|3|4|5}`;draw?:string[]}
 );
 type DGPart = {draw?:string[];layers?:DGVisual[];cover?:DGRect;meter?:DGRect};
 type DGNavHit = DGRect & ({bind:'pages'|'panel'|'keep'|'prefs'|`page.${number}`;act?:never}|{act:string;bind?:never});
