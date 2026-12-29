@@ -1,4 +1,4 @@
-// The host keeps activity actions, alerts and the expanded pages.
+// Draw a home page. Leave publisher canvases and activity actions to DeskGlaze.
 let last;
 function render(state) {
   last = state;
@@ -30,6 +30,17 @@ function render(state) {
       frame.header.push('text '+(x+4)+' 2 '+(cell-12)+' 28 11 c #FFFFFF '+label);
       frame.buttons.push({x,y:2,w:cell-4,h:28,act:'focus.'+n});
     }
+  }
+  // The optional surface is absent on earlier API 10 hosts.
+  if (expanded && state.surface?.page === 'home' && state.surface.data) {
+    const label = desk.lang === 'en' ? 'Start 5 min' : '计时 5 分钟';
+    frame.bodyHeight = 56;
+    frame.body = [
+      'text 20 4 120 40 22 l #FFFFFF '+state.surface.data.clock,
+      'rect 150 8 128 32 12 #28555E',
+      'text 150 8 128 32 13 c #FFFFFF '+label
+    ];
+    frame.controls = [{x:150,y:8,w:128,h:32,bind:'timer.300'}];
   }
   desk.islandHost.render(frame);
 }

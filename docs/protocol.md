@@ -32,4 +32,4 @@
 
 `api` 表示插件所需的最低宿主能力版本。`permissions` 的合法值由 [index-v2.json](../schemas/index-v2.json) 约束，和安装包检查共用同一份权限顺序。新权限只在 API 10 及以上使用。新增权限需要审核。
 
-`provides=island-host` 在插件自身的 plugin.ini 中声明，活动发布者与提供者的接口见[公共岛协议 v1](writing.md#公共灵动岛协议-v1)。JS 提供者需要 island 权限，声明式提供者无需读取快照。旧版活动无需改清单。`contribute=control:名称` 会计入 control 能力。
+`provides=island-host` 在插件自身的 plugin.ini 中声明，活动发布者与提供者的接口见[公共岛协议 v1](writing.md#公共灵动岛协议-v1)。JS 提供者需要 island 权限，声明式提供者无需读取快照。旧版活动无需改清单。API 10 的 `opt_scene=1` 为可选扩展，提供者按当前页面和授权接收 `surface`，缺少字段时继续兼容早期宿主。`island` 兼容包保留在同一条目的版本列表末尾，客户端按顺序选择首个兼容版本。`contribute=control:名称` 会计入 control 能力。

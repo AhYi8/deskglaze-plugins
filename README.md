@@ -20,6 +20,8 @@
 
 ## 插件开发
 
+[官方灵动岛](https://github.com/perfree/deskglaze-island)和[环轨灵动岛](https://github.com/perfree/deskglaze-island-orbit)均从插件商店安装。默认空闲时只留一条细线。想常驻显示时，请在插件设置里打开「平常也显示」。切换岛会保留其他插件的活动、顺序和屏蔽设置。
+
 **[DeskGlaze 插件开发手册](docs/writing.md)** · [English](docs/writing.en.md)
 
 从两行配置开始，做一个能保存数据、响应点击、上灵动岛的计数器。所有开发步骤、接口、示例和排错方法都在同一份手册中。

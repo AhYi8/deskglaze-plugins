@@ -53,7 +53,12 @@ test('API 10 examples, template, official provider and permission schema stay al
   assert.equal(legacy.split(/\r?\n/).filter(s=>/^set(?:\.en)?=idle .*switch 0$/.test(s)).length, 2);
   assert.match(legacy, /^place=island$/m);
   assert.doesNotMatch(legacy, /^(api|provides|js)=/m);
-  assert.match(read('examples/plugins/island/plugin.ini'), /^provides=island-host$/m);
+  for (const id of ['island-minimal','island-custom']) {
+    const manifest = read('examples/plugins/'+id+'/plugin.ini');
+    assert.match(manifest, /^provides=island-host$/m);
+    assert.match(manifest, /^set=idle .*switch 0$/m);
+    assert.match(manifest, /^set.en=idle .*switch 0$/m);
+  }
   for (const id of fs.readdirSync(path.join(root, 'examples/plugins'))) {
     const dir = path.join(root, 'examples/plugins', id);
     const zip = pack(fs.readdirSync(dir).map(name => ({name, data:fs.readFileSync(path.join(dir,name))})));

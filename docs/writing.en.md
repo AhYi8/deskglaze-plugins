@@ -9,11 +9,11 @@
 | I want to | Start here | Code to adapt |
 | --- | --- | --- |
 | Run my first plugin | [Show some text](#step-1-show-some-text) · [Count clicks](#step-2-count-a-cup-with-each-click) | [Weather template](../template) |
-| Let users change colors, options and language | [Configuration and settings](#configuration-and-settings) | [Official island settings](../plugins/island/plugin.ini) |
+| Let users change colors, options and language | [Configuration and settings](#configuration-and-settings) | [Official island settings](https://github.com/perfree/deskglaze-island/blob/main/plugin.ini) |
 | Handle clicks, save data or call a web API | [JavaScript basics](#javascript-basics) · [Permissions](#permissions) | [Interactive demo](../plugins/js-demo) |
 | Appear in the top bar, Dock and Control Center | [Placement and commands](#placement-and-commands) | [Workbench](../examples/plugins/workbench) |
 | Show a countdown, progress or a canvas on the island | [Add the counter to the island](#step-3-add-the-counter-to-the-island) · [Publish an activity](#publish-an-activity) | [Island gauge](https://github.com/perfree/deskglaze/tree/main/examples/plugins/js-island) |
-| Make my own island | [Build your own island](#build-your-own-island) | [Official island](../plugins/island) · [Orbit](../examples/plugins/island-orbit) |
+| Make my own island | [Build your own island](#build-your-own-island) | [Official island](https://github.com/perfree/deskglaze-island) · [Orbit](https://github.com/perfree/deskglaze-island-orbit) |
 | Add buttons, charts, inputs or dialogs | [Custom panels](#custom-panels) · [Canvas](#canvas) | [Widgets](../plugins/js-widgets) |
 | Read CPU usage, adjust volume, manage windows or read files | [Native APIs](#native-apis) | [System monitor](../examples/plugins/workbench/main.js) |
 | Share data between plugins | [Plugin communication](#plugin-communication) | [Subscriber](../examples/plugins/workbench-client) |
@@ -171,7 +171,7 @@ If you specify both `js` and `run`, versions with JavaScript support prefer `js`
 | `anim=bars` | Volume bars in the top bar or on the island |  |
 | `stack=1` | Separate two parts of `text` with **two spaces** to stack them in smaller type and save width. Available since 0.2.4. Earlier releases show one line. |  |
 | `lyrics=online` | If local lyrics are missing, send the song title and artist to QQ Music and lrclib.net. Also applies to the island. | Local only |
-| `provides=island-host` | Implement the [public island protocol v1](#public-island-protocol-v1). See the [official island](../plugins/island/plugin.ini) for a manifest-only example and [Orbit](../examples/plugins/island-orbit) for JavaScript. |  |
+| `provides=island-host` | Implement the [public island protocol v1](#public-island-protocol-v1). Start with the [minimal manifest](../examples/plugins/island-minimal) or [custom drawing example](../examples/plugins/island-custom). | |
 | `contribute` | A placement and name, such as `bar:load`, `dock:memory`, `island:status`, `control:monitor` or `layer:clock`. Use one line per placement. |  |
 | `command` | A command ID, a vertical bar and a title. Up to 32 per language. |  |
 | `background`, `isolate` | Set to 1 to run without a UI or in a dedicated child process, respectively. | 0 |
@@ -639,7 +639,7 @@ See the complete [Pomodoro example](../plugins/pomodoro/pomodoro.ps1).
 
 ### Build your own island
 
-Create a folder called `my-island`. Reserve the ID `island` for the official provider. Save the following as `plugin.ini`, reload and enable it. You should see a clock on the left and the date on the right, all without JavaScript.
+Create a folder called `my-island`. Save this as `plugin.ini`, reload and enable it. Look for a thin line at the top of your screen. Turn on **Always visible** in the plugin settings to show the time and date. The `island` ID belongs to the official provider.
 
 ```ini
 name=My island
@@ -648,13 +648,14 @@ provides=island-host
 opt_shape=1
 opt_left=1
 opt_right=2
-flash_idle=1
+flash_idle={@idle}
+set=idle | Always visible | switch 0
 flash_jobs=1
 ```
 
 **Test switching.** Enable another provider and open the details of an enabled provider to switch to that island. If you disable the active provider, DeskGlaze falls back to another enabled, compatible provider in ID order. With none enabled, the island disappears. DeskGlaze recognizes the old official island's `place=island` and shared settings. The host keeps the activity order and block list across switches.
 
-The [official island](../plugins/island/plugin.ini) uses native pages and configures shape, content and alerts in INI. New providers start with `flash_*` options off. Set individual options to `1` as needed. See how the official provider combines `set=` with `{@key}` to make a fixed number adjustable.
+Both [Dynamic Island](https://github.com/perfree/deskglaze-island) and [Orbit](https://github.com/perfree/deskglaze-island-orbit) have their own repositories. Each defines options in `plugin.ini` and draws pages in `main.js`. The store keeps a compatible `island` package for older clients under the same ID. Use your own ID and let users opt in to idle display.
 
 <details>
 <summary>Shape, size, music and alert options</summary>
@@ -667,7 +668,8 @@ The [official island](../plugins/island/plugin.ini) uses native pages and config
 | `opt_size` | `0` standard, `1` wide, `2` compact |
 | `opt_width` | Expanded width in logical pixels, 440–720. Overrides `opt_size`. |
 | `opt_header` | Custom navigation height, up to 96. Defaults to 0. |
-| `opt_press` | `0` expand on hover, `1` expand on click |
+| `opt_motion` | For example, `80,24,180,27` sets hover, thin-line hover and leave delays in milliseconds, then spring angular frequency. Ranges are 10–1000, 10–1000, 50–2000 and 12–40. |
+| `opt_press` | `0` opens on hover, `1` opens on click. |
 | `opt_left`, `opt_right` | `0` blank, `1` clock, `2` date, `3` weather, `4` CPU, `5` memory, `6` battery |
 | `opt_city` | Weather city. DeskGlaze queries Open-Meteo only when weather is selected and a city is set. |
 | `opt_lines` | Number of expanded lyric lines. The official island offers 0, 1, 3 or 5. |
@@ -681,7 +683,7 @@ The [official island](../plugins/island/plugin.ini) uses native pages and config
 
 ### Draw a custom island
 
-Append these three lines to the `plugin.ini` above. The `island` permission allows the active provider to receive public activity summaries. For custom buttons and click handling, try [Orbit](../examples/plugins/island-orbit/main.js).
+Append these three lines to the `plugin.ini` above. The `island` permission allows the active provider to receive public activity summaries. For custom buttons and click handling, try [custom sample](../examples/plugins/island-custom/main.js).
 
 ```ini
 js=main.js
@@ -715,9 +717,46 @@ desk.islandHost.onChange(state => {
 | expanded / width / height | Expansion state, logical width and content height. The height excludes extra navigation and temporary prompts. |
 | activities | Allowed activities in user order, with `id`, `text`, `sub`, `icon`, `color`, `value`, `level` and `canvas`. Other plugins' file paths, actions and storage stay private. |
 
-In `render`, `draw` paints the background. `compact` replaces the idle display or a single plain-text activity. `header` draws below the expanded tabs at the height set by `opt_header` (maximum 96). Define up to 16 clickable regions in `buttons` as `{x,y,w,h,act}` objects. A click sends the provider an `act` event. Call `desk.islandHost.focus(id)` to switch activities. See the [complete example](../examples/plugins/island-orbit/main.js).
+In `render`, `draw` paints the background. `compact` replaces the idle display or a single plain-text activity. `header` draws below the expanded tabs at the height set by `opt_header` (maximum 96). Define up to 16 clickable regions in `buttons` as `{x,y,w,h,act}` objects. A click sends the provider an `act` event. Call `desk.islandHost.focus(id)` to switch activities. See the [complete example](../examples/plugins/island-custom/main.js).
 
-DeskGlaze preserves publisher canvases, side-by-side activities, native detail pages and urgent alerts. Native tabs remain available for unfamiliar activity types. Missing frames, stale revisions and script errors fall back to the native appearance.
+DeskGlaze keeps publisher canvases, clicks, side-by-side activities, overflow and urgent alerts available. Users can open an unfamiliar plugin from the shared tabs. The host ignores stale `rev` values.
+
+### Add a five-minute timer to the expanded home page
+
+Add `opt_scene=1` to the previous manifest and replace the previous `onChange` with the example below. Open the home tab and click the button to start a timer. Plugins that only publish an activity can skip this step.
+
+```js
+desk.islandHost.onChange(s => {
+  if (s.version !== 1) return
+  const frame = {rev: s.rev}
+  if (s.expanded && s.surface?.page === 'home' && s.surface.data?.timers) {
+    frame.bodyHeight = 56
+    frame.body = [
+      'rect 16 8 150 36 12 #28555E',
+      'text 16 8 150 36 13 c #FFFFFF Start 5 min'
+    ]
+    frame.controls = [{x:16, y:8, w:150, h:36, bind:'timer.300'}]
+  }
+  desk.islandHost.render(frame)
+})
+```
+
+Earlier API 10 hosts omit `surface` and draw their own pages. When present, `page` identifies the page, `top` gives the tab height and `idle` holds the idle labels. Page data is available only when expanded and authorized. DeskGlaze handles `activity` and `more`. Switching clears the previous frame, hit regions and clipboard history. Publishers do not have to resend their activities.
+
+Use up to 128 canvas commands in `body`. Coordinates start at the top left of the content area. `bodyHeight` accepts 36–420 logical pixels. Add up to 64 rectangles in `controls`. Give each either an `act` for your own script or a `bind` for physical interaction on that page. Use the current item's `index` instead of paths or window handles.
+
+| Page | Permission | Data and common bindings |
+| --- | --- | --- |
+| `home` | island | `clock`, `date`, `timers`, `minutes`. `timer.300` takes seconds. `watch` starts a stopwatch. |
+| `timer`, `watch` | island | `left`, `elapsed`, `running`. Use `pause` and `add.60` for timers, `watch` for the stopwatch and `stop` for either. |
+| `media` | media | `title`, `artist`, `lyrics`, `position`. Use `media.0`, `media.1`, `media.2` or `seek`. |
+| `jobs` | window | `items`. `job.0` focuses a window. |
+| `audio`, `devices` | audio or devices | `volume`, `mute`, `output.0` on the audio page and `mic` on the devices page. |
+| `files`, `drop` | files | Names and selection state. `mark.0`, `file.0`, `drop.0`. Copying also requires clipboard. |
+| `clipboard` | clipboard | `items` contains snippets. `copy.0`, `pin.0` and `remove.0`. |
+| `notifications` | notifications | App, title and body lines. `ask` requests system access and `note.0` opens a notification. |
+
+All pages require `island`. Request extra permissions only as needed. See the [official provider source](https://github.com/perfree/deskglaze-island/blob/main/main.js) for a complete implementation.
 
 ### Compatibility checklist
 
@@ -1825,8 +1864,8 @@ Each link opens a source folder. After downloading, place the example folder dir
 
 | Feature | Example |
 | --- | --- |
-| All default provider options | [Official island](../plugins/island) |
-| Custom background and activity navigation | [Orbit](../examples/plugins/island-orbit) |
+| All default provider options | [Official island](https://github.com/perfree/deskglaze-island) |
+| Custom background and activity navigation | [Orbit](https://github.com/perfree/deskglaze-island-orbit) |
 | Legacy activity on a new island | [Island gauge](https://github.com/perfree/deskglaze/tree/main/examples/plugins/js-island) |
 | Multiple placements and a service in one instance | [Workbench](../examples/plugins/workbench) |
 | Call a service from a dedicated process | [Workbench subscriber](../examples/plugins/workbench-client) |

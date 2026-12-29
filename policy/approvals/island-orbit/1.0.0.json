@@ -1,0 +1,21 @@
+{
+  "repositoryId": 1516200898,
+  "ownerId": 34746579,
+  "tagCommit": "0ce514ca4be3e6bace260a25256406c3cf660775",
+  "version": "1.0.0",
+  "packageSha256": "b1167dd7f9b226d1e4af4db33d29f4fc5e6f10892c8ea542894d1de0e94bb5a7",
+  "iconSha256": null,
+  "previewSha256": null,
+  "capabilities": [
+    "window",
+    "media",
+    "audio",
+    "clipboard",
+    "files",
+    "island",
+    "notifications",
+    "devices",
+    "js"
+  ],
+  "reviewedBy": "Codex"
+}

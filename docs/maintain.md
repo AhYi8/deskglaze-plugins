@@ -3,7 +3,7 @@
 ## API 10 回归
 
 - 两条发布路径共用 `tools/lib/plugin.mjs` 的权限列表和 extensions 校验。变更权限时同步 `schemas/index-v2.json`、`sdk/deskglaze.d.ts`、模板的类型文件和宿主的权限表。
-- `plugins/island` 是旧客户端的兼容包，必须保留 `place=island`，不要增加 API 版本门槛。独立提供者与示例另行维护。
+- `plugins/island` 是旧客户端的兼容包，必须保留 `place=island`，不要增加 API 版本门槛。中英文的 `set=idle` 默认都为 `switch 0`。新版来自[官方岛](https://github.com/perfree/deskglaze-island)的 Release，注册表只允许该仓库和所有者接管同一 ID。每次发布后确认 `island` 同时有 API 10 和旧版兼容包。[环轨岛](https://github.com/perfree/deskglaze-island-orbit)使用独立 ID `island-orbit`。
 - 执行 `node tools/index.mjs` 和 `node --test`，再按[兼容性自测](writing.md#兼容性自测)切换提供者。发布工作流按实际提交生成 index.txt，不手改版本和文件摘要。
 
 ## 两条互不依赖的发布链

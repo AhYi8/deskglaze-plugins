@@ -23,6 +23,8 @@ You can keep a plugin in your own repository or submit it to `plugins/` here. Be
 
 ## Plugin development
 
+Install [Dynamic Island](https://github.com/perfree/deskglaze-island) or [Orbit](https://github.com/perfree/deskglaze-island-orbit) from the plugin store. Both leave a thin line when idle. Turn on **Always visible** in the plugin settings to keep the island visible. Switching preserves other plugins’ activities, their order and your block list.
+
 **[DeskGlaze plugin developer handbook](docs/writing.en.md)** · [简体中文](docs/writing.md)
 
 [Build a counter](docs/writing.en.md#step-1-show-some-text) that saves its state and publishes an island activity, then explore [custom islands](docs/writing.en.md#build-your-own-island), [native APIs](docs/writing.en.md#native-apis) and [working examples](docs/writing.en.md#example-index).

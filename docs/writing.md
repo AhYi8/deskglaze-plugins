@@ -9,11 +9,11 @@
 | 我想做什么 | 直接看这里 | 可以照着改的代码 |
 | --- | --- | --- |
 | 让第一个插件跑起来 | [第一步，显示一行字](#第一步显示一行字) · [第二步，点一下记一杯](#第二步点一下记一杯) | [天气模板](../template) |
-| 让别人在设置里改颜色、开关或语言 | [配置与设置](#配置与设置) | [带可选设置的官方岛](../plugins/island/plugin.ini) |
+| 让别人在设置里改颜色、开关或语言 | [配置与设置](#配置与设置) | [带可选设置的官方岛](https://github.com/perfree/deskglaze-island/blob/main/plugin.ini) |
 | 响应点击、保存数据、调用网络接口 | [JavaScript 入门](#javascript-入门) · [权限](#权限) | [交互演示](../plugins/js-demo) |
 | 同时出现在顶栏、Dock 和控制中心 | [显示位置与命令](#显示位置与命令) | [工作台](../examples/plugins/workbench) |
 | 把倒计时、进度或画布放到岛上 | [第三步，让计数器上岛](#第三步让计数器上岛) · [发布活动](#发布活动) | [岛上仪表](https://github.com/perfree/deskglaze/tree/main/examples/plugins/js-island) |
-| 自己做一款灵动岛 | [制作灵动岛](#制作灵动岛) | [官方岛](../plugins/island) · [环轨岛](../examples/plugins/island-orbit) |
+| 自己做一款灵动岛 | [制作灵动岛](#制作灵动岛) | [官方岛](https://github.com/perfree/deskglaze-island) · [环轨岛](https://github.com/perfree/deskglaze-island-orbit) |
 | 做按钮、图表、输入框或弹窗 | [自定义面板](#自定义面板) · [画布](#画布) | [控件示例](../plugins/js-widgets) |
 | 读取 CPU、调音量、操作窗口、读文件 | [原生能力](#原生能力) | [系统监控](../examples/plugins/workbench/main.js) |
 | 在两个插件间交换数据 | [插件通信](#插件通信) | [订阅端](../examples/plugins/workbench-client) |
@@ -170,7 +170,7 @@ desk.island(cups > 0 && cups < 8 ? {
 | `anim=bars` | 随音量跳动的音柱（顶栏、灵动岛） | |
 | `stack=1` | 顶栏上把 `text` 里用**两个空格**隔开的两段叠成上下两行小字，占的宽度少一半。0.2.4 起有效，更早的版本照常显示一行 | |
 | `lyrics=online` | 本地没有歌词时，把歌名和歌手发给 QQ 音乐和 lrclib.net 查询。启用后对灵动岛同样有效 | 只用本地 |
-| `provides=island-host` | 实现[公共灵动岛协议 v1](#公共灵动岛协议-v1)。声明式版本可参考[官方岛](../plugins/island/plugin.ini)，JS 版本参考[环轨岛](../examples/plugins/island-orbit) | |
+| `provides=island-host` | 实现[公共灵动岛协议 v1](#公共灵动岛协议-v1)。从[最小配置](../examples/plugins/island-minimal)或[自绘示例](../examples/plugins/island-custom)开始。 | |
 | `contribute` | 位置和名称，如 `bar:load`、`dock:memory`、`island:status`、`control:monitor` 或 `layer:clock`，每种位置一行 | |
 | `command` | 命令 ID、竖线和标题，每种语言最多 32 项，支持本地化 | |
 | `background`、`isolate` | 设为 1 可分别开启无界面服务或独立子进程 | 0 |
@@ -638,7 +638,7 @@ island=处理器 {cpu}% | value={cpu} level=passive
 
 ### 制作灵动岛
 
-先创建一个新目录 `my-island`，保留 `island` 这个 ID 给官方岛。把下面的配置保存为 `plugin.ini`，重新载入并启用。即使没有 JS，也能看到左边的时钟和右边的日期。
+先创建目录 `my-island`，把下面的配置保存为 `plugin.ini`，重新载入并启用。空闲时屏幕上沿会有一条细线。在插件设置中打开「平常也显示」就能看到时间和日期。`island` 这个 ID 留给官方岛。
 
 ```ini
 name=我的灵动岛
@@ -647,13 +647,14 @@ provides=island-host
 opt_shape=1
 opt_left=1
 opt_right=2
-flash_idle=1
+flash_idle={@idle}
+set=idle | 平常也显示 | switch 0
 flash_jobs=1
 ```
 
 **切换验证**　启用另一款岛后，在已经启用的提供者详情中点「切换到这个灵动岛」。停用当前提供者时，从其余已启用且兼容的提供者中按 ID 回退。没有提供者时不显示岛。旧版官方岛的 `place=island` 和公共设置会自动兼容，活动顺序和屏蔽项保存在宿主中。
 
-[官方岛](../plugins/island/plugin.ini) 把形状、显示内容和提醒写在 INI 中，直接使用原生页面。新提供者的 `flash_*` 开关默认关闭，按需要填 `1`。查看官方岛的 `set=` 和 `{@键}` 可以学会把固定数字做成用户可调的选项。
+两款完整实现都在独立仓库里。[官方岛](https://github.com/perfree/deskglaze-island)和[环轨岛](https://github.com/perfree/deskglaze-island-orbit)各自用 `plugin.ini` 定义选项，用 `main.js` 画页面。商店里同名的 `island` 保留了旧客户端能装的兼容包。请使用自己的 ID，默认关闭空闲显示，用户主动开启后再显示。
 
 <details>
 <summary>展开查看形状、尺寸、音乐和提醒选项</summary>
@@ -666,6 +667,7 @@ flash_jobs=1
 | `opt_size` | `0` 标准，`1` 宽，`2` 紧凑 |
 | `opt_width` | 自定义展开宽度，440～720 逻辑像素，优先于 `opt_size` |
 | `opt_header` | 自绘导航高度，最多 96，默认 0 |
+| `opt_motion` | 如 `80,24,180,27`，依次为普通悬停、细线悬停、离开延时（毫秒）和动画弹簧角频率。前三项范围为 10–1000、10–1000、50–2000，最后一项为 12–40。 |
 | `opt_press` | `0` 悬停展开，`1` 点击展开 |
 | `opt_left`、`opt_right` | `0` 留空，`1` 时钟，`2` 日期，`3` 天气，`4` CPU，`5` 内存，`6` 电量 |
 | `opt_city` | 天气城市，选用天气并填写后才联网查询 Open-Meteo |
@@ -680,7 +682,7 @@ flash_jobs=1
 
 ### 自己画岛的外观
 
-在上面的 `plugin.ini` 中追加下面三行。`island` 权限允许当前提供者接收公开活动摘要。复制 [环轨岛](../examples/plugins/island-orbit/main.js) 可以看到更完整的自绘按钮和点击处理。
+在上面的 `plugin.ini` 中追加下面三行。`island` 权限允许当前提供者接收公开活动摘要。复制 [自绘示例](../examples/plugins/island-custom/main.js) 可以看到更完整的自绘按钮和点击处理。
 
 ```ini
 js=main.js
@@ -714,9 +716,46 @@ desk.islandHost.onChange(state => {
 | expanded / width / height | 是否展开、逻辑宽度和内容高度。高度不含附加导航条和临时提示 |
 | activities | 已获准显示的插件活动，按用户偏好排序。含 id、text、sub、icon、color、value、level、canvas，不含其他插件的文件路径、动作和存储 |
 
-render 的 draw 是背景画布，compact 替换单个普通文本活动或空闲内容。header 画在展开页签下方，高度由 opt_header 指定，最多 96。buttons 是该区域内的 `{x,y,w,h,act}` 数组，最多 16 项，点击后提供者收到 act。调用 `desk.islandHost.focus(id)` 可切换活动。参见[完整示例](../examples/plugins/island-orbit/main.js)。
+render 的 draw 是背景画布，compact 替换单个普通文本活动或空闲内容。header 画在展开页签下方，高度由 opt_header 指定，最多 96。buttons 是该区域内的 `{x,y,w,h,act}` 数组，最多 16 项，点击后提供者收到 act。调用 `desk.islandHost.focus(id)` 可切换活动。参见[完整示例](../examples/plugins/island-custom/main.js)。
 
-公共层保留插件原有画布、并排活动、原生详情页及紧急提醒。即使提供者不认识某类活动，仍有原生页签可用。没有返回绘制、版本过期或脚本报错时回退到原生样式。
+宿主负责其他插件的画布、点击、并排活动、更多页和紧急提醒。即使你的岛不认识某个插件，用户也能通过公共页签进入它的面板。过期的 `rev` 会被忽略。
+
+### 在展开的首页放一个五分钟计时按钮
+
+在前面的配置里再加 `opt_scene=1`，用下面的代码替换上一个 `onChange`。展开首页，点一下按钮就能启动计时。只想发布活动的插件无需写这些代码。
+
+```js
+desk.islandHost.onChange(s => {
+  if (s.version !== 1) return
+  const frame = {rev: s.rev}
+  if (s.expanded && s.surface?.page === 'home' && s.surface.data?.timers) {
+    frame.bodyHeight = 56
+    frame.body = [
+      'rect 16 8 150 36 12 #28555E',
+      'text 16 8 150 36 13 c #FFFFFF 计时 5 分钟'
+    ]
+    frame.controls = [{x:16, y:8, w:150, h:36, bind:'timer.300'}]
+  }
+  desk.islandHost.render(frame)
+})
+```
+
+`surface` 是可选字段，早期 API 10 宿主没有它，继续交给宿主显示即可。`page` 是当前页，`top` 是公共页签高度，`idle` 是空闲文案数组。只有展开且有权限时才有对应的 `data`。`activity` 和 `more` 由宿主绘制。切换提供者会清空旧画面、点击区和剪贴板历史，活动发布者不用重新发送。
+
+`body` 最多提交 128 条画布指令，坐标从内容区左上角开始。`bodyHeight` 取 36–420 逻辑像素。`controls` 最多 64 个矩形。每个矩形二选一，`act` 把事件发给你自己的脚本，`bind` 只在用户实际操作对应页面时执行。列表使用当前快照的 `index`，不要传路径或窗口句柄。
+
+| 页面 | 权限 | 数据和常用绑定 |
+| --- | --- | --- |
+| `home` | island | `clock`、`date`、`timers`、`minutes`。`timer.300` 的单位是秒，`watch` 启动秒表 |
+| `timer`、`watch` | island | `left`、`elapsed`、`running`。倒计时用 `pause`、`add.60`，秒表用 `watch`，两者都能 `stop` |
+| `media` | media | `title`、`artist`、`lyrics`、`position`。`media.0`、`media.1`、`media.2`、`seek` |
+| `jobs` | window | `items`，`job.0` 定位窗口 |
+| `audio`、`devices` | audio 或 devices | 音量页用 `volume`、`mute`、`output.0`，设备页用 `mic` |
+| `files`、`drop` | files | 文件名和选中状态。`mark.0`、`file.0`、`drop.0`。复制还需 clipboard |
+| `clipboard` | clipboard | `items` 内有文本片段，`copy.0`、`pin.0`、`remove.0` |
+| `notifications` | notifications | 应用、标题和正文行。`ask` 请求系统授权，`note.0` 打开通知 |
+
+所有页面都需要 `island`。按需声明额外权限。完整用法见[官方岛源码](https://github.com/perfree/deskglaze-island/blob/main/main.js)。
 
 ### 兼容性自测
 
@@ -1824,8 +1863,8 @@ const FILES = ['plugin.ini', 'icons.zip', 'NOTICE.txt', 'LICENSE.txt'];
 
 | 想参考的功能 | 打开哪个示例 |
 | --- | --- |
-| 默认岛的全部选项 | [官方岛](../plugins/island) |
-| 自定义背景和活动导航 | [环轨岛](../examples/plugins/island-orbit) |
+| 默认岛的全部选项 | [官方岛](https://github.com/perfree/deskglaze-island) |
+| 自定义背景和活动导航 | [环轨岛](https://github.com/perfree/deskglaze-island-orbit) |
 | 旧活动在新岛上显示 | [岛上仪表](https://github.com/perfree/deskglaze/tree/main/examples/plugins/js-island) |
 | 一个实例显示多处、提供服务 | [工作台](../examples/plugins/workbench) |
 | 独立进程调用服务 | [工作台订阅](../examples/plugins/workbench-client) |
