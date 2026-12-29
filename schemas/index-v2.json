@@ -309,7 +309,7 @@
     },
     "permissions": {
      "type": "array",
-     "maxItems": 7,
+     "maxItems": 17,
      "items": {
       "enum": [
        "net",
@@ -318,7 +318,17 @@
        "media",
        "layer",
        "layout",
-       "ipc"
+       "ipc",
+       "bus",
+       "audio",
+       "clipboard",
+       "apps",
+       "files",
+       "wallpaper",
+       "island",
+       "notifications",
+       "manage",
+       "devices"
       ]
      }
     },

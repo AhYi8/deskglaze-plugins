@@ -1,5 +1,11 @@
 # 维护者手册
 
+## API 10 回归
+
+- 两条发布路径共用 `tools/lib/plugin.mjs` 的权限列表和 extensions 校验。变更权限时同步 `schemas/index-v2.json`、`sdk/deskglaze.d.ts`、模板的类型文件和宿主的权限表。
+- `plugins/island` 是声明式提供者。保留它的 ID 和已有设置键，清单与 `examples/plugins/island` 保持同步。示例目录不参与商店发布。
+- 执行 `node tools/index.mjs` 和 `node --test`，再按[兼容性自测](writing.md#兼容性自测)切换提供者。发布工作流按实际提交生成 index.txt，不手改版本和文件摘要。
+
 ## 两条互不依赖的发布链
 
 - **旧商店**：`plugins/` → `publish.yml` → `index.txt`。已发布的 DeskGlaze（0.1.0–0.2.3）都读它。不要改名、强推、转私有或删历史

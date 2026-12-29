@@ -1,12 +1,11 @@
 # 天气示例
 
-[DeskGlaze](https://github.com/perfree/deskglaze) 插件的模板。
+这是一个无需联网的 DeskGlaze 插件。启用后点击顶栏天气，面板里的按钮可以发布或撤下灵动岛活动。
 
-1. 把这个文件夹的内容复制到你自己的仓库，改 `tools/package.mjs` 里的 `ID` 和 `FILES`
-2. 改 `plugin.ini`、`main.js`、`LICENSE`，放上 `icon.png`（正方形，128–512）和 `preview.jpg`（2:1，推荐 720×360）
-3. 运行 `node tools/package.mjs`，把 `dist/` 里的压缩包解压到 `%APPDATA%\DeskGlaze\plugins\你的插件名\` 试用
-4. 改 `version=`，提交，推送同样版本的标签：`git tag v1.0.0 && git push origin v1.0.0`
+请从[插件开发手册](https://github.com/perfree/deskglaze-plugins/blob/main/docs/writing.md)开始。要发布自己的版本，参考[打包与发布](https://github.com/perfree/deskglaze-plugins/blob/main/docs/writing.md#打包与发布)，修改 `plugin.ini`、`main.js`、`LICENSE` 和 `tools/package.mjs` 的 ID 与文件列表。`deskglaze.d.ts` 用于编辑器补全，不放入安装包。
 
-做主题或图标包也用这个模板：删掉 `main.js` 和 `plugin.ini` 里的 `js=`，`FILES` 里去掉 `main.js`，图标包再加上 `icons.zip`。具体见[主题和图标包](https://github.com/perfree/deskglaze-plugins/blob/main/docs/publish-plugin.md#主题和图标包)。
+## Weather example
 
-第一次发布后，按[接入说明](https://github.com/perfree/deskglaze-plugins/blob/main/docs/publish-plugin.md)登记。之后每次更新只要推新标签。
+This offline example adds a weather item to the top bar. Open it and use the panel buttons to publish or withdraw an island activity.
+
+Start with the [plugin developer handbook](https://github.com/perfree/deskglaze-plugins/blob/main/docs/writing.en.md). To [publish your version](https://github.com/perfree/deskglaze-plugins/blob/main/docs/writing.en.md#packaging-and-publishing), update `plugin.ini`, `main.js`, `LICENSE` and the ID and file list in `tools/package.mjs`. Keep `deskglaze.d.ts` for editor suggestions and leave it out of the package.

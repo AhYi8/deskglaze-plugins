@@ -40,7 +40,11 @@ test('导入：一个不少，运行时用的图片也在包里', () => {
   assert.deepEqual(Object.keys(plugins), x.list.map(e => e.id));
   const f = plugins.capybara.release.files.map(f => f.name);
   assert.ok(f.includes('capy0.png') && !f.includes('icon.png'));
-  assert.equal(plugins.island.release.version, null);
+  // 已发布的旧岛没有版本，API 10 声明式提供者有明确版本。以所引用的清单为准。
+  for (const entry of x.list) {
+    assert.equal(plugins[entry.id].release.version, entry.v.version ?? null, entry.id);
+    assert.equal(plugins[entry.id].release.api, Number(entry.v.api ?? 0), entry.id);
+  }
 });
 test('dist-v1 分支：真的 Git，抢先提交时推不上去，历史都在', async t => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'dg-branch-')), git = (...a) => execFileSync('git', a, { stdio: 'pipe' }).toString().trim();

@@ -4,12 +4,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { LIMIT, icons, ini as linesOf } from './lib/plugin.mjs';
+import { LIMIT, PERMS, extensions, icons, ini as linesOf } from './lib/plugin.mjs';
 import { kind as renamed } from './lib/util.mjs';
 
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'plugins');
 const NAME = /^(?!\.)[A-Za-z0-9_.-]{1,64}(?<!\.)$/, ID = /^[a-z0-9][a-z0-9-]{1,31}$/;
-const EXT = ['.jpg', '.ini', '.ps1', '.py', '.js', '.lua', '.txt', '.json', '.md', '.svg', '.png', '.ico', '.zip'];
+const EXT = ['.jpg', '.ini', '.ps1', '.py', '.js', '.lua', '.txt', '.json', '.md', '.svg', '.png', '.html', '.css', '.ico', '.zip'];
 // index.txt 里不能有更大的：DeskGlaze 0.2.2 及更早的版本遇到了，整个商店都打不开。这样的插件写进 index-more.txt
 const MAX_FILE = 1024 * 1024, MAX_FILES = 20;
 
@@ -31,7 +31,6 @@ const kindFile = path.join(root, 'kinds.txt');
 const kinds = new Map((fs.existsSync(kindFile) ? fs.readFileSync(kindFile, 'utf8') : '').split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')).map(l => l.split('=').map(s => s.trim())));
 
 // JS 插件能声明的权限
-const PERMS = ['net', 'run', 'window', 'media', 'layer', 'layout', 'ipc'];
 
 const errs = [], out = [], more = [];
 // 程序最多显示 12 个字，名字不能以冒号开头
@@ -80,7 +79,7 @@ for (const id of fs.readdirSync(dir).sort()) {
   if ([...get('name.en')].length > 24) bad('name.en 最多 24 个字符');
   if ([...get('desc.en')].length > 80) bad('desc.en 最多 80 个字符');
   if (get('tag') && !TAGS.includes(renamed(get('tag')))) bad(`tag 只能是 ${TAGS.join('、')} 中的一个`);
-  if (!['text', 'run', 'js', 'icon', 'cover', 'value', 'ui'].some(get)) bad('plugin.ini 至少要有 text、run、js、icon、cover、value 中的一项');
+  if (get('provides') !== 'island-host' && !['text', 'run', 'js', 'icon', 'cover', 'value', 'ui'].some(get)) bad('plugin.ini 至少要有 text、run、js、icon、cover、value 中的一项');
   if (get('js') && (!get('js').endsWith('.js') || !names.includes(get('js')))) bad(`js=${get('js')}：插件文件夹里没有这个 .js 文件`);
   const api = get('api');
   if (api && !/^[1-9]\d{0,3}$/.test(api)) bad('api 要写整数，如 api=4');
@@ -92,9 +91,7 @@ for (const id of fs.readdirSync(dir).sort()) {
   const perms = get('permissions').split(',').map(p => p.trim()).filter(Boolean), odd = perms.find(p => !PERMS.includes(p));
   if (odd) bad(`permissions 里没有 ${odd}，可用 ${PERMS.join('、')}`);
   if (perms.includes('ipc') && Number(api || 0) < 7) bad('用了 ipc 权限，要写 api=7');
-  // 岛的外观和内置功能只听官方的灵动岛，别的插件写了没有用
-  const own = ini.split(/\r?\n/).find(l => /^(flash|opt)_/.test(l));
-  if (own && id !== 'island') bad(`${own.split('=')[0]} 只有灵动岛插件能用`);
+  extensions(linesOf(raw), bad);
   if (big && [...get('author')].length > 24) bad('author 最多 24 个字');
   (big ? more : out).push(`[${id}]`, `name=${get('name')}`, `desc=${get('desc')}`, ...['name.en', 'desc.en'].filter(get).map(k => `${k}=${get(k)}`), `author=${get('author')}`, `tag=${kinds.get(id) ?? (renamed(get('tag')) || '其他')}`, ...(get('run') && !get('js') ? ['run=1'] : []), ...['version', 'api'].filter(get).map(k => `${k}=${get(k)}`), ...(perms.length ? [`permissions=${perms.join(',')}`] : []), ...pics, ...files, '');
 }

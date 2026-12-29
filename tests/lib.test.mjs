@@ -154,3 +154,15 @@ test('CNB：确认时只用自己的地址，别的主机和仓库都不会收�
   const c = cnb(new World()), want = 'https://api.cnb.cool/ORG/x/-/releases/r1/asset-upload-confirmation/tok/ORG/x/a%20b.zip?ttl=0';
   for (const v of ['https://evil.example/asset-upload-confirmation/tok/ORG/x/a%20b.zip?ttl=9', 'https://cnb.cool/ORG/other/-/releases/r9/asset-upload-confirmation/tok/ORG/x/a%20b.zip', '/x/asset-upload-confirmation/tok/ORG/x/a%20b.zip']) assert.equal(c.confirm(v, 'r1'), want);
 });
+
+test('API 10 provider, capabilities and declaration validation', () => {
+  const provider = { api: '10', provides: 'island-host', opt_shape: '1', flash_idle: '1' };
+  assert.deepEqual(see({ ...provider, js: null }, { 'main.js': null }).errs, []);
+  assert.deepEqual(see({ ...provider, permissions: 'island' }).errs, []);
+  assert.match(see(provider).errs.join(), /island/);
+  assert.match(see({ ...provider, instance: 'two' }).errs.join(), /多实例/);
+  assert.match(see({ api: '9', permissions: 'audio' }).errs.join(), /api=10/);
+  assert.match(see({ api: '10', contribute: 'unknown:a' }).errs.join(), /contribute/);
+  assert.match(see({ api: '10', command: 'missing-title' }).errs.join(), /command/);
+  assert.ok(see({ api: '10', contribute: 'control:stats' }).meta.capabilities.includes('control'));
+});

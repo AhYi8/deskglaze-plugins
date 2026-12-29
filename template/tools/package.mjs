@@ -15,7 +15,7 @@ const files = FILES.flatMap(name => {
   const p = path.join(root, name === 'LICENSE.txt' ? 'LICENSE' : name);
   if (!fs.existsSync(p) || !fs.lstatSync(p).isFile()) { errs.push(`没有 ${name}`); return []; }
   bad(!/^(?!\.)[A-Za-z0-9_.-]{1,64}(?<!\.)$/.test(name), `${name}：文件名只能用字母、数字、-、_ 和 .`);
-  bad(!/\.(ini|js|ps1|py|lua|txt|json|md|svg|png|jpg|ico|zip)$/i.test(name), `${name}：不支持这种文件`);
+  bad(!/\.(ini|js|ps1|py|lua|txt|json|md|svg|png|jpg|ico|html|css|zip)$/i.test(name), `${name}：不支持这种文件`);
   const data = fs.readFileSync(p);
   return [{ name, data }];
 }).sort((a, b) => a.name < b.name ? -1 : 1);
@@ -23,6 +23,13 @@ bad(files.length > 20, '最多 20 个文件');
 bad(files.reduce((n, f) => n + f.data.length, 0) > 20 << 20, '所有文件加起来超过 20 MB');
 const ini = files.find(f => f.name === 'plugin.ini')?.data.toString('utf8') ?? '', get = k => ini.split(/\r?\n/).find(l => l.startsWith(k + '='))?.slice(k.length + 1).trim() ?? '';
 for (const k of ['name', 'desc', 'author', 'version', 'api']) bad(!get(k), `plugin.ini 缺少 ${k}=`);
+if (get('provides') || /^(command|instance|contribute|background|isolate)(\.\w+)?=/m.test(ini)) {
+  bad(Number(get('api')) < 10, '公共扩展需 api=10');
+}
+if (get('provides')) {
+  bad(get('provides') !== 'island-host', '未知的灵动岛提供者类型');
+  bad(get('js') && !get('permissions').split(',').map(p => p.trim()).includes('island'), 'JS 提供者需要 island 权限');
+}
 const v = get('version');
 bad(!/^(0|[1-9]\d{0,5})(\.(0|[1-9]\d{0,5})){2}$/.test(v), 'version 要写成 1.2.0 这样的三段');
 bad(process.argv[2] && process.argv[2] !== `v${v}`, `标签 ${process.argv[2]} 与 version=${v} 不一致`);

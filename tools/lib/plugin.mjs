@@ -1,17 +1,18 @@
 // 静态检查一个插件：读清单、推导它能做什么。只读文字，从不运行插件里的任何东西。
-// index.mjs 是旧商店的检查，规则不变；这里的从严规则只用于作者自己仓库里发布的插件
+// 两个商店共用权限和扩展声明校验。独立作者安装包还检查文件、版本和执行入口。
 import path from 'node:path';
 import { NAME, ver } from './util.mjs';
 import { unpack } from './zip.mjs';
 
-export const PERMS = ['net', 'run', 'window', 'media', 'layer', 'layout', 'ipc'];
+const NEW_PERMS = ['bus', 'audio', 'clipboard', 'apps', 'files', 'wallpaper', 'island', 'notifications', 'manage', 'devices'];
+export const PERMS = ['net', 'run', 'window', 'media', 'layer', 'layout', 'ipc', ...NEW_PERMS];
 /** 能力，按这个先后写进清单 */
 export const CAPS = ['js', 'run', 'external-open', 'control', 'replaces', 'search', 'theme', 'slot', 'icons'];
 /** 与主程序的 catalog.rs 相同。单个文件不另外限制，只看总共多少 */
 export const LIMIT = { zip: 24 << 20, total: 20 << 20, most: 20 };
 /** 图标压缩包解开后的上限，与主程序的 iconset.rs 相同 */
 const ICONS = { total: 128 << 20, most: 8192 }, IMAGE = /\.(png|jpe?g|webp|bmp|ico)$/i;
-const EXT = ['.jpg', '.ini', '.ps1', '.py', '.js', '.lua', '.txt', '.json', '.md', '.svg', '.png', '.ico'];
+const EXT = ['.jpg', '.ini', '.ps1', '.py', '.js', '.lua', '.txt', '.json', '.md', '.svg', '.png', '.html', '.css', '.ico'];
 /** Windows 把这些当设备，不管后面跟什么扩展名 */
 const DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i;
 /** 决定插件能做什么的键：写两遍或按语言分开写，不同版本的程序可能读出不同的结果 */
@@ -69,9 +70,52 @@ export function describe(lines) {
   // 网址、系统设置页和内置命令之外的都算打开程序；里面有变量的说不准，也算
   const opens = lines.filter(l => ['menu', 'ui', 'island'].includes(l.k)).flatMap(l => [...l.v.matchAll(/(?:^|[\s|])open=("[^"]*"|\S+)/g)].map(m => m[1].replace(/"/g, '')));
   const risky = opens.filter(o => o && !/^(https?:\/\/|ms-settings:|:)/i.test(o));
-  const on = { js: has('js'), run: has('run'), 'external-open': risky.length > 0, control: has('control'), replaces: has('replaces'), search: has('search'), theme: lines.some(l => l.k.startsWith('look_')), slot: has('slot'), icons: ['icons', 'icon_app', 'icon_sys'].some(has) };
+  const on = { js: has('js'), run: has('run'), 'external-open': risky.length > 0, control: has('control') || lines.some(l => l.k === 'contribute' && l.v.startsWith('control:')), replaces: has('replaces'), search: has('search'), theme: lines.some(l => l.k.startsWith('look_')), slot: has('slot'), icons: ['icons', 'icon_app', 'icon_sys'].some(has) };
   const t = k => ({ zh: get(k), ...(get(k, 'en') ? { en: get(k, 'en') } : {}) });
   return { name: t('name'), desc: t('desc'), author: get('author'), tag: get('tag'), version: get('version'), api: /^\d{1,4}$/.test(get('api')) ? Number(get('api')) : 0, permissions: perms(get('permissions')), capabilities: CAPS.filter(c => on[c]), entry: { js: get('js'), run: get('run') }, risky };
+}
+
+/** 目录插件、独立作者安装包共用 API 10 规则。 */
+export function extensions(lines, bad) {
+  const get = key => lines.find(l => l.k === key && !l.lang)?.v || '';
+  const perms = get('permissions').split(',').map(p => p.trim());
+  const provider = get('provides') === 'island-host';
+  const single = ['provides', 'background', 'isolate'];
+  const keys = [...single, 'instance', 'command', 'contribute'];
+  if (Number(get('api') || 0) < 10 && (perms.some(p => NEW_PERMS.includes(p)) || lines.some(l => keys.includes(l.k)))) bad('新权限或扩展点需要 api=10');
+  if (get('provides') && !provider) bad('provides 仅支持 island-host');
+  if (provider && (get('slot') || get('js') && !perms.includes('island'))) bad('灵动岛不支持插槽，JS 提供者需声明 island 权限');
+  if (!provider && lines.some(l => /^(flash|opt)_/.test(l.k))) bad('灵动岛选项需要 provides=island-host');
+  if (get('instance') && (provider || get('slot'))) bad('灵动岛和插槽不支持多实例');
+  for (const k of single) {
+    if (lines.filter(l => l.k === k).length > 1) bad(k + '= 只能写一次');
+    if (k !== 'provides' && get(k) && !/^[01]$/.test(get(k))) bad(k + ' 只能写 0 或 1');
+  }
+  const key = /^[A-Za-z0-9_.-]{1,48}$/;
+  const seen = new Set();
+  for (const { k, v, lang } of lines.filter(l => keys.includes(l.k))) {
+    if (lang && k !== 'command') bad(k + ' 不能按语言分开写');
+    if (single.includes(k)) continue;
+    let id = v;
+    if (k === 'command') {
+      id = v.split('|')[0].trim();
+      if (!v.includes('|') || !v.slice(v.indexOf('|') + 1).trim()) bad('command 需要标题');
+    }
+    if (k === 'contribute') {
+      const [kind, name, extra] = v.split(':');
+      if (!['dock','control','island','bar','layer'].includes(kind) || !name || !key.test(name) || extra !== undefined) bad('contribute 要写成 位置:名称');
+      id = kind;
+    }
+    const token = [k,lang,id].join(':');
+    if (!key.test(id) || seen.has(token)) bad(k + ' 无效或重复 ' + id);
+    seen.add(token);
+  }
+  if (lines.filter(l => l.k === 'instance').length > 16) bad('最多 16 个额外实例');
+  const counts = new Map();
+  for (const {lang} of lines.filter(l => l.k === 'command')) {
+    counts.set(lang, (counts.get(lang) || 0) + 1);
+    if (counts.get(lang) === 33) bad('每种语言最多 32 个命令');
+  }
 }
 
 /** 检查作者发布的安装包。返回 { errs 不合规的, files, meta } */
@@ -95,13 +139,13 @@ export function inspect(id, version, zip) {
   if (!/^[1-9]\d{0,3}$/.test(raw('api'))) bad('要写 api=，如 api=4');
   const odd = raw('permissions').split(',').map(s => s.trim()).filter(p => p && !PERMS.includes(p));
   if (odd.length) bad(`没有 ${odd.join('、')} 这种权限`);
-  if (!['text', 'run', 'js', 'icon', 'cover', 'value', 'ui'].some(raw)) bad('至少要有 text、run、js、icon、cover、value 中的一项');
+  if (raw('provides') !== 'island-host' && !['text', 'run', 'js', 'icon', 'cover', 'value', 'ui'].some(raw)) bad('至少要有 text、run、js、icon、cover、value 中的一项');
   const js = d.entry.js;
   if (js && (!js.endsWith('.js') || !files.some(f => f.name === js))) bad(`js=${js}：安装包里没有这个 .js 文件`);
   if (d.capabilities.some(c => ['js', 'control', 'replaces', 'search', 'theme'].includes(c)) && d.api < 4) bad('用了 js=、control=、replaces=、search= 或 look_，要写 api=4');
   if (d.permissions.some(p => ['layer', 'layout'].includes(p)) && d.api < 5) bad('用了 layer、layout 权限，要写 api=5');
   if (d.permissions.includes('ipc') && d.api < 7) bad('用了 ipc 权限，要写 api=7');
   for (const e of icons(lines, files)) bad(e);
-  if (lines.some(l => /^(flash|opt)_/.test(l.k))) bad('flash_、opt_ 只有官方的灵动岛能用');
+  extensions(lines, bad);
   return { errs, files, meta: d };
 }

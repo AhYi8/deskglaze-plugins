@@ -27,3 +27,9 @@
 | 旧插件 | `…/download/legacy-{id}-{ref}/{文件}` | 本仓库 `{ref}` 提交里的 `plugins/{id}/{文件}`，逐个下载 |
 
 `tests/vectors.json` 是两边共用的样本，用的是测试密钥，正式程序不认。
+
+## API 10 插件清单
+
+`api` 表示插件所需的最低宿主能力版本。`permissions` 的合法值由 [index-v2.json](../schemas/index-v2.json) 约束，和安装包检查共用同一份权限顺序。新权限只在 API 10 及以上使用。新增权限需要审核。
+
+`provides=island-host` 在插件自身的 plugin.ini 中声明，活动发布者与提供者的接口见[公共岛协议 v1](writing.md#公共灵动岛协议-v1)。JS 提供者需要 island 权限，声明式提供者无需读取快照。旧版活动无需改清单。`contribute=control:名称` 会计入 control 能力。

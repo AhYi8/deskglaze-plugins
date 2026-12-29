@@ -6,7 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { repoFiles, check } from '../tools/catalog.mjs';
-import { inspect } from '../tools/lib/plugin.mjs';
+import { pack } from '../tools/lib/zip.mjs';
+import { inspect, PERMS } from '../tools/lib/plugin.mjs';
 import { validate } from '../tools/lib/util.mjs';
 
 const root = path.resolve(import.meta.dirname, '..'), schema = n => JSON.parse(fs.readFileSync(path.join(root, 'schemas', n + '.json'), 'utf8'));
@@ -34,4 +35,24 @@ test('模板复制到别处就能用，打出来的包能通过检查', t => {
   execFileSync('node', ['tools/package.mjs', 'v1.0.0'], { cwd: d });
   assert.deepEqual(inspect('sample-weather', '1.0.0', fs.readFileSync(path.join(d, 'dist/sample-weather-1.0.0.zip'))).errs, []);
   assert.throws(() => execFileSync('node', ['tools/package.mjs', 'v1.0.1'], { cwd: d, stdio: 'pipe' }));
+});
+
+test('API 10 examples, template, official provider and permission schema stay aligned', () => {
+  const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+  const sdk = read('sdk/deskglaze.d.ts');
+  assert.equal(read('template/deskglaze.d.ts'), sdk);
+  assert.deepEqual([...sdk.match(/type DGPermission = (.*?);/)[1].matchAll(/'(\w+)'/g)].map(m => m[1]), PERMS);
+  const perms = schema('index-v2').$defs.release.properties.permissions;
+  assert.equal(perms.maxItems, PERMS.length);
+  assert.deepEqual(perms.items.enum, PERMS);
+  const manifest = read('plugins/island/plugin.ini');
+  assert.equal(read('examples/plugins/island/plugin.ini'), manifest);
+  assert.match(manifest, /^provides=island-host$/m);
+  assert.doesNotMatch(manifest, /^place=island$/m);
+  for (const id of fs.readdirSync(path.join(root, 'examples/plugins'))) {
+    const dir = path.join(root, 'examples/plugins', id);
+    const zip = pack(fs.readdirSync(dir).map(name => ({name, data:fs.readFileSync(path.join(dir,name))})));
+    const version = fs.readFileSync(path.join(dir,'plugin.ini'),'utf8').match(/^version=(.+)$/m)[1];
+    assert.deepEqual(inspect(id,version,zip).errs, [], id);
+  }
 });
