@@ -6,6 +6,6 @@
   "channel": "stable",
   "category": "系统",
   "license": "MIT",
-  "status": "active",
+  "status": "legacy",
   "takeover": true
 }

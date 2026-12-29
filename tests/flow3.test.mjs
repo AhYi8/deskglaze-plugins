@@ -34,6 +34,11 @@ test('转交旧插件：新旧两个来源都留着', async () => {
   const r = await s.round(), o = r.of('weather'); s.repo.approvals['weather/2.0.0'] = { ...o.approve, reviewedBy: 'perfree' };
   const p = (await s.round()).plugin('weather');
   assert.deepEqual(p.releases.map(x => x.source.type), ['github-release', 'legacy']); assert.equal(p.author, 'sample-author');
+  reg.r.status = 'legacy';
+  const fallback = (await s.round()).plugin('weather');
+  assert.deepEqual(fallback.releases.map(x => x.source.type), ['legacy']);
+  reg.r.status = 'active';
+  assert.deepEqual((await s.round()).plugin('weather').releases, p.releases);
 });
 test('一千个作者：没有变化时不下载、不上传', async () => {
   const s = await listed(), n = 1000;

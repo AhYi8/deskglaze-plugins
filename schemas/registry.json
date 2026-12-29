@@ -45,7 +45,8 @@
    "enum": [
     "active",
     "frozen",
-    "delisted"
+    "delisted",
+    "legacy"
    ]
   },
   "takeover": {

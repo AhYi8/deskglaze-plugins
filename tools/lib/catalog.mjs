@@ -27,7 +27,9 @@ export function registry(list, { owned, kinds }) {
     if (r.channel !== 'stable') bad('channel 只支持 stable');
     if (!kinds.includes(kind(r.category))) bad(`category 只能是 ${kinds.join('、')}`);
     if (typeof r.license !== 'string' || !/^[A-Za-z0-9.+ ()-]{2,60}$/.test(r.license)) bad('license 写许可证名称，如 MIT');
-    if (!['active', 'frozen', 'delisted'].includes(r.status)) bad('status 只能是 active、frozen、delisted');
+    if (r.status === 'legacy') {
+      if (!owned.includes(r.id) || r.takeover !== true) bad('legacy 只适用于仍有旧版兼容包的接管条目');
+    } else if (!['active', 'frozen', 'delisted'].includes(r.status)) bad('status 只能是 active、frozen、delisted、legacy');
   }
   return errs;
 }
@@ -142,7 +144,9 @@ export function compose({ legacy, regs, state, revoked, top, featured = [], inst
     if (reg?.status === 'delisted') continue;
     const good = r => !banned(revoked, id, r.package.sha256);
     const tag = r => r.source.type === 'legacy' ? `legacy-${id}-${r.source.ref}` : `p-${id}-v${r.version}`;
-    const own = (s?.releases ?? []).filter(good), all = [...keep(own.filter(r => ready(`${tag(r)}/${r.package.name}`))), ...(l && good(l.release) ? [l.release] : [])].filter(r => ready(`${tag(r)}/${r.package.name}`));
+    // Suspend the external feed without revoking packages or losing the legacy entry.
+    const own = reg?.status === 'legacy' ? [] : (s?.releases ?? []).filter(good);
+    const all = [...keep(own.filter(r => ready(`${tag(r)}/${r.package.name}`))), ...(l && good(l.release) ? [l.release] : [])].filter(r => ready(`${tag(r)}/${r.package.name}`));
     if (!all.length) { if ((s?.releases.length || l) && !banned(revoked, id, null) && (own.length || l && good(l.release))) lost.push(id); continue; }
     const m = all[0].source.type === 'legacy' ? l.meta : s.meta, pic = (r, k) => r[k] && ready(`${tag(r)}/${r[k].name}`) ? r[k] : null;
     out.push({ id, category: kind(reg?.category ?? l.meta.category), author: m.author, name: m.name, desc: m.desc, releases: all.map(r => ({ ...r, icon: pic(r, 'icon'), preview: pic(r, 'preview') })) });
