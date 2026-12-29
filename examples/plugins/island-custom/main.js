@@ -9,6 +9,15 @@ function render(state) {
     draw: ['circle 4 4 38 #668AFF26', 'circle '+(w-8)+' '+h+' 54 #49E3CE20']
   };
   const surface = state.surface;
+  // Turn on Always visible and open Home to see the badge grow. No media permission needed.
+  const badge = surface?.motion === 1 && surface.page === 'home' && !surface.alert &&
+    (expanded || (!surface.sensor && surface.parts?.length === 1 && !surface.parts[0].canvas));
+  if (surface?.motion === 1) {
+    frame.transition = {
+      open: {ms:280, curve:'spring'}, close: {ms:210, curve:'out'},
+      resize: {ms:180, curve:'smooth'}, split:0.4, lift:6
+    };
+  }
   if (surface?.chrome === 1) {
     // The same menu works on a tab, a compact slot and a dot.
     frame.context = [
@@ -28,7 +37,8 @@ function render(state) {
         if (slot.canvas) return {};
         const value = slot.left != null ? slot.left+'s' : slot.text || surface.idle.join(' ');
         const label = value.replace(/[;\r\n]/g,' ');
-        return {draw:['text 6 0 '+(slot.w-12)+' '+slot.h+' 12 c #FFFFFF '+label]};
+        const left = badge ? 32 : 6;
+        return {draw:['text '+left+' 0 '+Math.max(1,slot.w-left-6)+' '+slot.h+' 12 c #FFFFFF '+label]};
       });
       frame.dots = surface.dots.map(() => ({draw:['ring 12 12 7 2 1 #75EAD3']}));
     }
@@ -56,12 +66,20 @@ function render(state) {
       frame.buttons.push({x,y:2,w:cell-4,h:28,act:'focus.'+n});
     }
   }
+  if (badge) {
+    // Root coordinates include navigation and the optional header. Body hits stay body-local.
+    const top = surface.top + (frame.header?.length ? surface.header : 0);
+    const rect = expanded ? {x:16,y:top+8,w:32,h:32} : {x:6,y:(h-20)/2,w:20,h:20};
+    frame.layers = [{...rect, id:'clock', follow:true, unit:24, draw:[
+      'circle 12 12 11 #28555E', 'icon 5 5 14 E916 #75EAD3'
+    ]}];
+  }
   // The optional surface is absent on earlier API 10 hosts.
   if (expanded && state.surface?.page === 'home' && state.surface.data) {
     const label = desk.lang === 'en' ? 'Start 5 min' : '计时 5 分钟';
     frame.bodyHeight = 56;
     frame.body = [
-      'text 20 4 120 40 22 l #FFFFFF '+state.surface.data.clock,
+      'text '+(badge ? 56 : 20)+' 4 92 40 22 l #FFFFFF '+state.surface.data.clock,
       'rect 150 8 128 32 12 #28555E',
       'text 150 8 128 32 13 c #FFFFFF '+label
     ];

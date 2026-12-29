@@ -663,11 +663,10 @@ flash_jobs=1
 | --- | --- |
 | `opt_shape` | `0` 贴住屏幕上沿，`1` 悬浮胶囊 |
 | `opt_blend` | `0` 自动，`1` 黑色，`2` 融入顶栏 |
-| `opt_look` | `0` 纯黑，`1` 半透明，`2` 跟随封面色 |
 | `opt_size` | `0` 标准，`1` 宽，`2` 紧凑 |
 | `opt_width` | 自定义展开宽度，440～720 逻辑像素，优先于 `opt_size` |
 | `opt_header` | 自绘导航高度，最多 96，默认 0 |
-| `opt_motion` | 如 `80,24,180,27`，依次为普通悬停、细线悬停、离开延时（毫秒）和动画弹簧角频率。前三项范围为 10–1000、10–1000、50–2000，最后一项为 12–40。 |
+| `opt_motion` | 如 `80,24,180,27`，依次为普通悬停、细线悬停、离开延时（毫秒）和动画弹簧角频率。前三项范围为 10–1000、10–1000、50–2000，最后一项为 12–40。返回 `frame.transition` 时第四项和 `flash_bounce` 由插件自行解释。 |
 | `opt_press` | `0` 悬停展开，`1` 点击展开 |
 | `opt_left`、`opt_right` | `0` 留空，`1` 时钟，`2` 日期，`3` 天气，`4` CPU，`5` 内存，`6` 电量 |
 | `opt_city` | 天气城市，选用天气并填写后才联网查询 Open-Meteo |
@@ -749,6 +748,51 @@ if (s.surface?.chrome === 1) {
 | 临时提示 | 有 `surface.alert` 时用 `frame.alert` 返回 `icon,title` 矩形，可附加 `sub` 矩形和背景 `draw`。`tip` 为真时在展开页下方，宽为 `s.width-24`，高为 `alert.h`。其他情况用整个窗口尺寸。提示正文和点击目标由宿主保管。 |
 
 页码和通知序号只在本次快照中有效。使用当前 `rev` 提交一帧，旧版本的点击区域会失效。所有矩形格式都是 `{x,y,w,h}`。完整例子见[自绘岛](../examples/plugins/island-custom/main.js)。
+
+### 让一个图标在展开时平滑放大
+
+只想让插件上岛？继续用原来的活动接口，换岛也不用改代码。下面是给做灵动岛的人看的。
+
+运行[自绘岛](../examples/plugins/island-custom/main.js)，打开「平常也显示」，在空闲时移入、移出首页。时钟图标会在两个位置间变大、缩小。插件只交两张布局，宿主补齐中间帧。两边的图层都叫 `clock`，这就是宿主知道它们是同一个图标的原因。
+
+把下面这段放在 `desk.islandHost.render(frame)` 之前。这里 `s` 是收到的状态，`frame` 已经带上 `rev:s.rev`。记得给图标留空，把收起时的文字放在 x=32 之后，展开时放在 x=56 之后。
+
+```js
+if (s.surface?.motion === 1) {
+  frame.transition = {
+    open: {ms:280, curve:'spring'},
+    close: {ms:210, curve:'out'},
+    resize: {ms:180, curve:'smooth'},
+    page: {ms:150, curve:'out'},
+    split:0.4, lift:6
+  }
+  const v = s.surface
+  if (v.page === 'home' && !v.sensor && !v.alert &&
+      (s.expanded || (v.parts?.length === 1 && !v.parts[0].canvas))) {
+    const top = v.top + (frame.header?.length ? v.header : 0)
+    const box = s.expanded
+      ? {x:16, y:top+8, w:32, h:32}
+      : {x:6, y:(s.height-20)/2, w:20, h:20}
+    frame.layers = [{
+      ...box, id:'clock', unit:24, follow:true,
+      draw:['circle 12 12 11 #28555E', 'icon 5 5 14 E916 #75EAD3']
+    }]
+  }
+}
+```
+
+| 要改什么 | 怎么填 |
+| --- | --- |
+| 开合和换页 | 收起和展开都返回 `transition`。用 `open` 控制展开，`close` 控制收起，`resize` 控制同一状态下的尺寸变化，`page` 控制内容换页淡入。每项都可填 0–1200 毫秒，0 立即完成。曲线有匀速 `linear`、两头慢 `smooth`、先快后慢 `out`、轻微回弹 `spring`。宿主尊重全局速度和关闭动画设置。 |
+| 文字淡入淡出 | `split` 是从收起到展开时切换内容的位置，范围 0.1–0.9。两边文字在这里完全透明，共享图层仍显示。`lift` 是展开内容的垂直偏移，范围 −96 到 96。顶栏融合的过渡宽度 `blend` 为 0.05–1。 |
+| 图层 | `frame.layers` 最多 8 个，以整个岛左上角为原点。两端用相同的 `id` 和 `source`，宿主就会在同一活动内移动、缩放图层并过渡圆角。ID 使用字母、数字、点、下划线或短横线，最长 48 个字符，同一帧不可重复。没有配对的图层随内容淡入淡出。首个设置 `follow:true` 的配对图层会带着收起态文字一起移动。 |
+| 自绘图标 | 默认 `source:'canvas'`，`draw` 最多 16 条指令。按 `unit` 指定的正方形边长绘制，默认 24。动画使用收起端画稿，两端应提供同一张图。并排活动和小圆点用各自的 `layers`，每段最多 4 个，坐标相对于该段，不跨段配对。保留原插件的画布占位。 |
+| 用系统图片 | 媒体活动可用 `source:'media.art'` 和 `source:'media.meter'`，需要 `media` 权限。封面可设 `radius`，没有封面时用 `draw` 画备用图。通知页用 `source:'notification.0'` 到 `notification.5`，需要 `notifications` 权限。资源只在对应活动有效。 |
+| 背景 | 设置 `frame.bg` 和 `frame.opacity`（0–1）。若想跟随专辑颜色，可读取媒体页可选的 `surface.tone`（#RRGGBB）。`frame.blend:true` 允许自定义背景按 `opt_blend` 融入顶栏。 |
+
+**点击区单独声明。** 例如展开页的封面放在 `{x:18,y:top+4,w:74,h:74}`，点击打开播放器要另外在 `frame.controls` 放 `{x:18,y:4,w:74,h:74,bind:'player'}`。点击区以正文为原点，不加页签和自绘导航高度。旧画面只用于绘制，不能触发操作。
+
+这是 API 10 的可选能力。没有 `surface.motion` 时保留静态布局。旧的分段 `cover`、`meter` 和 `frame.logos` 写法仍可用。使用新图层时，同一位置只画一次。不要用 JS 定时器逐帧发送布局。
 
 ### 在展开的首页放一个五分钟计时按钮
 

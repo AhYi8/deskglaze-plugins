@@ -11,10 +11,20 @@ type DGSlot = {
   progress?:number;state?:number;count?:number;camera?:boolean;
 };
 type DGChrome = {
+  motion?:1;header?:number;tone?:string;
   chrome?:1;kept?:boolean;pages?:DGPage[];parts?:DGSlot[];dots?:DGSlot[];sensor?:{w:number;h:number};
   alert?:{kind:'message'|'volume'|'power';level:number|null;sub:boolean;tip:boolean;h:number};
 };
-type DGPart = {draw?:string[];cover?:DGRect;meter?:DGRect};
+type DGTiming = {ms?:number;curve?:'linear'|'smooth'|'out'|'spring'};
+type DGTransition = {
+  open?:DGTiming;close?:DGTiming;resize?:DGTiming;page?:DGTiming;
+  split?:number;lift?:number;blend?:number;
+};
+type DGVisual = DGRect & {id?:string;radius?:number;follow?:boolean;unit?:number} & (
+  {source?:'canvas';draw:string[]} |
+  {source:'media.art'|'media.meter'|`notification.${0|1|2|3|4|5}`;draw?:string[]}
+);
+type DGPart = {draw?:string[];layers?:DGVisual[];cover?:DGRect;meter?:DGRect};
 type DGNavHit = DGRect & ({bind:'pages'|'panel'|'keep'|'prefs'|`page.${number}`;act?:never}|{act:string;bind?:never});
 type DGMenuEntry = {when?:DGSurfacePage|'publisher'|'system'|'any'} & (
   {bind:'publisher'|'provider'|'sep';act?:never} |
@@ -22,6 +32,7 @@ type DGMenuEntry = {when?:DGSurfacePage|'publisher'|'system'|'any'} & (
   {act:string;text:string;bind?:never}
 );
 type DGChromeFrame = {
+  transition?:DGTransition;layers?:DGVisual[];opacity?:number;blend?:boolean;
   nav?:string[];navHits?:DGNavHit[];labels?:string[];context?:DGMenuEntry[];
   sensor?:string[];parts?:DGPart[];dots?:DGPart[];logos?:(DGRect & {index:number})[];
   alert?:{draw?:string[];icon:DGRect;title:DGRect;sub?:DGRect};

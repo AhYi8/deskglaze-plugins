@@ -664,11 +664,10 @@ Both [Dynamic Island](https://github.com/perfree/deskglaze-island) and [Orbit](h
 | --- | --- |
 | `opt_shape` | `0` attached to the top edge, `1` floating pill |
 | `opt_blend` | `0` automatic, `1` black, `2` blend into the top bar |
-| `opt_look` | `0` solid black, `1` translucent, `2` match album art |
 | `opt_size` | `0` standard, `1` wide, `2` compact |
 | `opt_width` | Expanded width in logical pixels, 440–720. Overrides `opt_size`. |
 | `opt_header` | Custom navigation height, up to 96. Defaults to 0. |
-| `opt_motion` | For example, `80,24,180,27` sets hover, thin-line hover and leave delays in milliseconds, then spring angular frequency. Ranges are 10–1000, 10–1000, 50–2000 and 12–40. |
+| `opt_motion` | For example, `80,24,180,27` sets hover, thin-line hover and leave delays in milliseconds, then spring angular frequency. Ranges are 10–1000, 10–1000, 50–2000 and 12–40. When using `frame.transition`, the provider interprets the fourth field and `flash_bounce`. |
 | `opt_press` | `0` opens on hover, `1` opens on click. |
 | `opt_left`, `opt_right` | `0` blank, `1` clock, `2` date, `3` weather, `4` CPU, `5` memory, `6` battery |
 | `opt_city` | Weather city. DeskGlaze queries Open-Meteo only when weather is selected and a city is set. |
@@ -750,6 +749,51 @@ if (s.surface?.chrome === 1) {
 | Alerts | When `surface.alert` is present, return `frame.alert` with `icon,title` rectangles, an optional `sub` rectangle and background `draw`. When `tip` is true, the area below the page is `s.width-24` wide and `alert.h` high. Otherwise use the window dimensions. The host retains the message and click target. |
 
 Page and notification indices apply only to the current snapshot. Return its `rev`. Old hit regions expire. All rectangles use `{x,y,w,h}`. See the [custom island](../examples/plugins/island-custom/main.js).
+
+### Animate an icon between the two layouts
+
+Publishing an activity? Keep using the activity API. Switching islands requires no changes to your plugin. This section is for island authors.
+
+Run the [custom island](../examples/plugins/island-custom/main.js), turn on **Always visible** and hover over the idle home page. The clock grows as the island opens and shrinks as it closes. Send a layout for each state. The host matches the two layers named `clock` and draws the intermediate frames.
+
+Insert this before `desk.islandHost.render(frame)`. Here `s` is the incoming state and `frame` already contains `rev:s.rev`. Leave room for the icon by starting text at x=32 when compact and x=56 when expanded.
+
+```js
+if (s.surface?.motion === 1) {
+  frame.transition = {
+    open: {ms:280, curve:'spring'},
+    close: {ms:210, curve:'out'},
+    resize: {ms:180, curve:'smooth'},
+    page: {ms:150, curve:'out'},
+    split:0.4, lift:6
+  }
+  const v = s.surface
+  if (v.page === 'home' && !v.sensor && !v.alert &&
+      (s.expanded || (v.parts?.length === 1 && !v.parts[0].canvas))) {
+    const top = v.top + (frame.header?.length ? v.header : 0)
+    const box = s.expanded
+      ? {x:16, y:top+8, w:32, h:32}
+      : {x:6, y:(s.height-20)/2, w:20, h:20}
+    frame.layers = [{
+      ...box, id:'clock', unit:24, follow:true,
+      draw:['circle 12 12 11 #28555E', 'icon 5 5 14 E916 #75EAD3']
+    }]
+  }
+}
+```
+
+| What to change | How |
+| --- | --- |
+| Timing | Return `transition` in both layouts. Set `open`, `close`, `resize` for size changes within a state, and `page` for page fade-in. Each accepts 0–1200 ms. Zero finishes immediately. Choose `linear` for constant speed, `smooth` for slow ends, `out` to slow down at the end or `spring` for a little bounce. The host respects global animation speed and disabled animations. |
+| Fading text | `split` (0.1–0.9) is the point between compact and expanded where both text layouts are transparent. Shared layers stay visible. `lift` offsets expanded content vertically by −96 to 96 pixels. `blend` (0.05–1) controls the width of the top bar color transition. |
+| Layers | Up to eight `frame.layers` use the top left of the whole island as the origin. Match `id` and `source` on the same activity to interpolate position, size and corner radius. Use unique IDs of up to 48 ASCII letters, digits, dots, underscores or hyphens. Unmatched layers fade with their layout. Compact content follows the first matched layer marked `follow:true`. |
+| Drawing icons | The default `source:'canvas'` accepts up to 16 commands in `draw`. Use a square of side `unit` (default 24). The compact drawing is used during motion, so supply the same artwork at both ends. Parts and dots accept up to four local `layers` each. These use slot coordinates and never match across slots. Leave publisher canvases intact. |
+| Native images | Use `source:'media.art'` or `source:'media.meter'` on media activities with the `media` permission. Set `radius` for art and include a fallback `draw` for missing images. Notifications accept `source:'notification.0'` through `notification.5` with the `notifications` permission. Resources are scoped to their activity. |
+| Background | Set `frame.bg` and `frame.opacity` (0–1). Media layouts can use the optional `surface.tone` (#RRGGBB) to tint the background. Set `frame.blend:true` to let `opt_blend` blend a custom background into the top bar. |
+
+**Declare hit regions separately.** For example, a cover at `{x:18,y:top+4,w:74,h:74}` can open the player with `{x:18,y:4,w:74,h:74,bind:'player'}` in `frame.controls`. Body hits exclude the tabs and header height. Outgoing frames cannot trigger actions.
+
+This is optional in API 10. Keep static layouts when `surface.motion` is absent. Slot `cover` and `meter` rectangles and `frame.logos` still work. Draw a given resource only once. Avoid sending layouts on a JS animation timer.
 
 ### Add a five-minute timer to the expanded home page
 
