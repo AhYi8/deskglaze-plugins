@@ -716,9 +716,39 @@ desk.islandHost.onChange(state => {
 | expanded / width / height | 是否展开、逻辑宽度和内容高度。高度不含附加导航条和临时提示 |
 | activities | 已获准显示的插件活动，按用户偏好排序。含 id、text、sub、icon、color、value、level、canvas，不含其他插件的文件路径、动作和存储 |
 
-render 的 draw 是背景画布，compact 替换单个普通文本活动或空闲内容。header 画在展开页签下方，高度由 opt_header 指定，最多 96。buttons 是该区域内的 `{x,y,w,h,act}` 数组，最多 16 项，点击后提供者收到 act。调用 `desk.islandHost.focus(id)` 可切换活动。参见[完整示例](../examples/plugins/island-custom/main.js)。
+render 的 draw 是背景画布，旧版 compact 可替换单个普通文本活动或空闲内容。header 画在展开页签下方，高度由 opt_header 指定，最多 96。buttons 是该区域内的 `{x,y,w,h,act}` 数组，最多 16 项，点击后提供者收到 act。调用 `desk.islandHost.focus(id)` 可切换活动。参见[完整示例](../examples/plugins/island-custom/main.js)。
 
-宿主负责其他插件的画布、点击、并排活动、更多页和紧急提醒。即使你的岛不认识某个插件，用户也能通过公共页签进入它的面板。过期的 `rev` 会被忽略。
+### 接管收起态、页签和右键菜单
+
+在清单加入 `opt_scene=1`。收到 `s.surface?.chrome === 1` 时，可以自己画下面这些区域。只做上岛活动的插件可以跳过本节。宿主负责窗口、动画、权限、命中检测和原插件的画布及操作。不要用定时器逐帧调用 `render`。
+
+最简单的做法是只画一个「全部活动」按钮。把这段放进下例的 `onChange` 里，在 `render(frame)` 之前执行。
+
+```js
+if (s.surface?.chrome === 1) {
+  frame.context = [
+    {bind:'publisher', when:'publisher'},
+    {bind:'pages', text:'全部活动'},
+    {bind:'provider', when:'system'}
+  ]
+  if (s.expanded) {
+    frame.nav = ['text 16 0 88 40 13 c #FFFFFF 全部活动']
+    frame.navHits = [{x:16,y:4,w:88,h:32,bind:'pages'}]
+  }
+}
+```
+
+| 想做什么 | 读什么、返回什么 |
+| --- | --- |
+| 画收起态 | 按 `surface.parts` 和 `dots` 的原顺序返回 `frame.parts`（最多 4 段）和 `dots`（最多 2 个）。每段以自己的左上角为原点，读取 `kind,w,h`，返回 `{draw:[…]}`，最多 32 条指令。小圆点按 24×24 画。`canvas:true` 的主内容由原插件绘制，留一个 `{}` 占位。 |
+| 显示媒体和计时 | 媒体段可读 `title,lyric,text`，可返回 `cover` 和 `meter` 两个矩形，让宿主绘制封面和实时音量。计时器读 `left,total`，秒表读 `elapsed`，单位为秒。`surface.sensor` 存在时用 `frame.sensor` 画空闲细线，最多 16 条指令。 |
+| 画页签 | 读取 `surface.pages` 的 `index,kind,selected,active`。在 `surface.top` 高的区域画 `frame.nav`（最多 128 条），把点击矩形放到 `navHits`（最多 64 个）。`page.2` 打开本次快照中 index 为 2 的页。`pages` 打开全部活动，`labels` 可按索引给系统页命名。遗漏页签时宿主保留列表入口。 |
+| 放快捷按钮 | `keep` 切换固定展开，状态见 `surface.kept`。`prefs` 打开设置，`panel` 打开当前活动的面板。也可以只填 `act` 发给自己的脚本。 |
+| 右键菜单 | `context` 最多 32 项。`when` 可选 `publisher`、`system`、具体的 kind 或省略。`publisher` 和 `provider` 插入对应插件自己的菜单，`sep` 分隔。其他项填 `text`，搭配 `act` 或 `bind` 二选一。可绑定 `lead`、`leave`、`hush`、`pages`、`prefs`、`keep`。宿主会过滤不适用项，保留原插件操作。 |
+| 给通知放图标 | 在通知页返回 `frame.logos = [{index:0,x:18,y:5,w:34,h:34}]`，按通知顺序最多 6 个。给标题和正文留出左边距，点击仍绑定 `note.0`。宿主读取通知图片或应用图标，找不到时显示备用图标，不传文件路径。 |
+| 临时提示 | 有 `surface.alert` 时用 `frame.alert` 返回 `icon,title` 矩形，可附加 `sub` 矩形和背景 `draw`。`tip` 为真时在展开页下方，宽为 `s.width-24`，高为 `alert.h`。其他情况用整个窗口尺寸。提示正文和点击目标由宿主保管。 |
+
+页码和通知序号只在本次快照中有效。使用当前 `rev` 提交一帧，旧版本的点击区域会失效。所有矩形格式都是 `{x,y,w,h}`。完整例子见[自绘岛](../examples/plugins/island-custom/main.js)。
 
 ### 在展开的首页放一个五分钟计时按钮
 
@@ -740,7 +770,11 @@ desk.islandHost.onChange(s => {
 })
 ```
 
-`surface` 是可选字段，早期 API 10 宿主没有它，继续交给宿主显示即可。`page` 是当前页，`top` 是公共页签高度，`idle` 是空闲文案数组。只有展开且有权限时才有对应的 `data`。`activity` 和 `more` 由宿主绘制。切换提供者会清空旧画面、点击区和剪贴板历史，活动发布者不用重新发送。
+`surface` 是可选字段，早期 API 10 宿主没有它，继续交给宿主显示即可。`page` 是当前页，`top` 是公共页签高度，`idle` 是空闲文案数组。只有展开且有权限时才有对应的 `data`。宿主保留活动发布者自己的面板和点击操作。切换提供者会清空旧画面、点击区和剪贴板历史，活动发布者不用重新发送。
+
+**从旧版升级**　只升级主程序会保留原来的官方岛和活动设置。旧配置包没有脚本，展开后点「查看插件更新」，在插件详情里查看并确认新增权限。没有网络或暂时不升级时，仍可点「…」打开活动列表。自定义岛请用自己的 ID，纯配置示例不会收到官方岛的升级提示。
+
+**跟随系统外观**　可选字段 `surface.accent` 是适合深色背景的强调色。首页 `data.calendar` 提供 `year`、`month`（1–12）、`day`、`weekday`（周日为 0）和 `sundayFirst`。展开后有电池时可读取 `surface.battery.level` 和 `charging`。可直接在导航区绘制电量。旧版没有自绘导航时可用 `frame.status`（最多 12 字）。`surface.typography` 为真时可以把画布指令 `text` 换成 `bold` 加粗，参数相同。早期宿主缺少这些字段时请继续使用普通文字。
 
 `body` 最多提交 128 条画布指令，坐标从内容区左上角开始。`bodyHeight` 取 36–420 逻辑像素。`controls` 最多 64 个矩形。每个矩形二选一，`act` 把事件发给你自己的脚本，`bind` 只在用户实际操作对应页面时执行。列表使用当前快照的 `index`，不要传路径或窗口句柄。
 

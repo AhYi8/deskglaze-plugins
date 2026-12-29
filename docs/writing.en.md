@@ -719,7 +719,37 @@ desk.islandHost.onChange(state => {
 
 In `render`, `draw` paints the background. `compact` replaces the idle display or a single plain-text activity. `header` draws below the expanded tabs at the height set by `opt_header` (maximum 96). Define up to 16 clickable regions in `buttons` as `{x,y,w,h,act}` objects. A click sends the provider an `act` event. Call `desk.islandHost.focus(id)` to switch activities. See the [complete example](../examples/plugins/island-custom/main.js).
 
-DeskGlaze keeps publisher canvases, clicks, side-by-side activities, overflow and urgent alerts available. Users can open an unfamiliar plugin from the shared tabs. The host ignores stale `rev` values.
+### Draw compact activities, tabs and context menus
+
+Add `opt_scene=1` to the manifest. When `s.surface?.chrome === 1`, the provider controls the following areas. Activity publishers can skip this section. DeskGlaze owns the window, animation, permissions, hit testing and publisher canvases. Call `render` on state changes. Avoid per-frame timers.
+
+Start with a single button that opens all activities. Insert this code in the next example's `onChange` before `render(frame)`.
+
+```js
+if (s.surface?.chrome === 1) {
+  frame.context = [
+    {bind:'publisher', when:'publisher'},
+    {bind:'pages', text:'All activities'},
+    {bind:'provider', when:'system'}
+  ]
+  if (s.expanded) {
+    frame.nav = ['text 16 0 88 40 13 c #FFFFFF All activities']
+    frame.navHits = [{x:16,y:4,w:88,h:32,bind:'pages'}]
+  }
+}
+```
+
+| Goal | What to read and return |
+| --- | --- |
+| Compact activities | Map `surface.parts` and `dots` to `frame.parts` (up to 4) and `dots` (up to 2) in order. Read `kind,w,h` and return `{draw:[…]}` with up to 32 commands relative to each slot. Draw dots at 24×24. Keep an empty `{}` for a publisher with `canvas:true`. |
+| Media and timers | Media provides `title,lyric,text`. Return `cover` and `meter` rectangles to place native art and live levels. Timers provide `left,total` and stopwatches `elapsed` in seconds. When `surface.sensor` exists, use up to 16 commands in `frame.sensor` for the idle line. |
+| Tabs | Read `index,kind,selected,active` from `surface.pages`. Draw `frame.nav` within `surface.top` pixels using up to 128 commands and 64 `navHits`. Bind `page.2` to open index 2 in this snapshot. Use `pages` for all activities and `labels` for system page names in index order. The host adds a list shortcut if any page is missing. |
+| Shortcuts | `keep` toggles pinning, reflected by `surface.kept`. `prefs` opens settings and `panel` opens the current activity panel. Use `act` alone to notify your own script. |
+| Context menu | Return up to 32 entries in `context`. Filter by `when` using `publisher`, `system` or a page kind, or omit it. Bind `publisher` or `provider` to insert that plugin’s menu, or `sep` for a separator. Other entries need `text` and either `act` or `bind`. Supported bindings include `lead`, `leave`, `hush`, `pages`, `prefs` and `keep`. DeskGlaze filters unavailable actions and preserves publisher commands. |
+| Notification icons | Return `frame.logos = [{index:0,x:18,y:5,w:34,h:34}]` for up to six rows. Leave space for the icon and keep `note.0` for clicks. DeskGlaze draws a notification image, app icon or fallback glyph without exposing paths. |
+| Alerts | When `surface.alert` is present, return `frame.alert` with `icon,title` rectangles, an optional `sub` rectangle and background `draw`. When `tip` is true, the area below the page is `s.width-24` wide and `alert.h` high. Otherwise use the window dimensions. The host retains the message and click target. |
+
+Page and notification indices apply only to the current snapshot. Return its `rev`. Old hit regions expire. All rectangles use `{x,y,w,h}`. See the [custom island](../examples/plugins/island-custom/main.js).
 
 ### Add a five-minute timer to the expanded home page
 
@@ -741,7 +771,11 @@ desk.islandHost.onChange(s => {
 })
 ```
 
-Earlier API 10 hosts omit `surface` and draw their own pages. When present, `page` identifies the page, `top` gives the tab height and `idle` holds the idle labels. Page data is available only when expanded and authorized. DeskGlaze handles `activity` and `more`. Switching clears the previous frame, hit regions and clipboard history. Publishers do not have to resend their activities.
+Earlier API 10 hosts omit `surface` and draw their own pages. When present, `page` identifies the page, `top` gives the tab height and `idle` holds the idle labels. Page data is available only when expanded and authorized. DeskGlaze preserves the original publisher panel and actions. Switching clears the previous frame, hit regions and clipboard history. Publishers do not have to resend their activities.
+
+**Upgrading an older installation**　Updating the app preserves the existing island and activity settings. If the official provider lacks a script, open the island, select **View plugin update** and review the new permissions in plugin settings. The “…” shortcut still opens the activity list offline and while the update is pending. Manifest-only providers with their own IDs do not get this prompt.
+
+**Match the system appearance**　The optional `surface.accent` color is adjusted for dark backgrounds. Home page `data.calendar` includes `year`, `month` (1–12), `day`, `weekday` (Sunday is 0) and `sundayFirst`. While expanded, `surface.battery` can supply `level` and `charging`. Draw the level in your navigation strip. Older providers without a custom strip can use `frame.status` (up to 12 characters). If `surface.typography` is true, the canvas accepts `bold` with the same arguments as `text`. Use plain text on earlier hosts.
 
 Use up to 128 canvas commands in `body`. Coordinates start at the top left of the content area. `bodyHeight` accepts 36–420 logical pixels. Add up to 64 rectangles in `controls`. Give each either an `act` for your own script or a `bind` for physical interaction on that page. Use the current item's `index` instead of paths or window handles.
 

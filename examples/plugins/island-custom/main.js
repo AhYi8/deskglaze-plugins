@@ -8,8 +8,33 @@ function render(state) {
     rev, bg: desk.settings.color || '#142039', radius: expanded ? 22 : 12,
     draw: ['circle 4 4 38 #668AFF26', 'circle '+(w-8)+' '+h+' 54 #49E3CE20']
   };
+  const surface = state.surface;
+  if (surface?.chrome === 1) {
+    // The same menu works on a tab, a compact slot and a dot.
+    frame.context = [
+      {bind:'publisher', when:'publisher'},
+      {bind:'pages', text:desk.lang === 'en' ? 'All activities' : '全部活动'},
+      {bind:'provider', when:'system'}
+    ];
+    if (expanded) {
+      // Page indices belong to this snapshot. Never save them in settings.
+      frame.nav = ['icon 20 12 16 E712 #75EAD3'];
+      frame.navHits = [{x:12,y:4,w:32,h:32,bind:'pages'}];
+      const page = surface.pages.find(p => p.selected);
+      const label = (page?.name || surface.page).replace(/[;\r\n]/g,' ');
+      frame.nav.push('text 52 0 220 40 13 l #FFFFFF '+label);
+    } else {
+      frame.parts = surface.parts.map(slot => {
+        if (slot.canvas) return {};
+        const value = slot.left != null ? slot.left+'s' : slot.text || surface.idle.join(' ');
+        const label = value.replace(/[;\r\n]/g,' ');
+        return {draw:['text 6 0 '+(slot.w-12)+' '+slot.h+' 12 c #FFFFFF '+label]};
+      });
+      frame.dots = surface.dots.map(() => ({draw:['ring 12 12 7 2 1 #75EAD3']}));
+    }
+  }
   // An empty compact drawing delegates to the host (including other plugins' art).
-  if (!expanded && current && current.text && !current.canvas && w > 95) {
+  if (!expanded && !frame.parts && current && current.text && !current.canvas && w > 95) {
     const color = current.level === 'urgent' ? '#FFBD73' : '#75EAD3';
     const label = current.text.replace(/[;\r\n]/g,' ');
     frame.compact = [
