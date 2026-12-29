@@ -670,7 +670,7 @@ Both [Dynamic Island](https://github.com/perfree/deskglaze-island) and [Orbit](h
 | `opt_motion` | For example, `80,24,180,27` sets hover, thin-line hover and leave delays in milliseconds, then spring angular frequency. Ranges are 10–1000, 10–1000, 50–2000 and 12–40. When using `frame.transition`, the provider interprets the fourth field and `flash_bounce`. |
 | `opt_press` | `0` opens on hover, `1` opens on click, `2` previews on hover and opens on click. |
 | `opt_context` | Set to 1 for preview, maximized, covered and pass-through states in `surface.context`. The app filename requires the `window` permission. |
-| `opt_avoid`, `opt_avoid_apps` | `0` keeps the layout, `1` shows a thin line when maximized or covered, `2` also passes pointer events through. Hold Shift for one second to interact. A comma-separated list of executable names requires the `window` permission. |
+| `opt_avoid`, `opt_avoid_apps` | `0` keeps the layout, `1` shows a thin line in full screen or when a window overlaps the island, `2` also passes pointer events through. For overlap, hold Shift for one second to interact. Maximizing alone does not trigger avoidance. In full screen both indicator modes pass input through. A comma-separated list of executable names requires the `window` permission. |
 | `opt_slots` | 1 to 4 slots, default 2. The host reads `opt_left`, `opt_right`, `opt_third` and `opt_fourth` in order using the same values. |
 | `opt_min_width` | Minimum idle pill width, up to 600. Set to 0 for automatic sizing. |
 | `opt_parts`, `opt_span` | Limit the number of side-by-side activities (1 to 4) and total width (240 to 860). |
