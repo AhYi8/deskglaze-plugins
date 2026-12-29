@@ -45,10 +45,10 @@ test('API 10 examples, template, official provider and permission schema stay al
   const perms = schema('index-v2').$defs.release.properties.permissions;
   assert.equal(perms.maxItems, PERMS.length);
   assert.deepEqual(perms.items.enum, PERMS);
-  const manifest = read('plugins/island/plugin.ini');
-  assert.equal(read('examples/plugins/island/plugin.ini'), manifest);
-  assert.match(manifest, /^provides=island-host$/m);
-  assert.doesNotMatch(manifest, /^place=island$/m);
+  const legacy = read('plugins/island/plugin.ini');
+  assert.match(legacy, /^place=island$/m);
+  assert.doesNotMatch(legacy, /^(api|provides|js)=/m);
+  assert.match(read('examples/plugins/island/plugin.ini'), /^provides=island-host$/m);
   for (const id of fs.readdirSync(path.join(root, 'examples/plugins'))) {
     const dir = path.join(root, 'examples/plugins', id);
     const zip = pack(fs.readdirSync(dir).map(name => ({name, data:fs.readFileSync(path.join(dir,name))})));
