@@ -1,6 +1,6 @@
 # 自动生成，不要手改
-ref=3b3da2a99659b6b640270ce7cf64633a8a4538e2
-time=1798528163
+ref=24c2807bdb83f28431092e41dfefc09a7b74679d
+time=1798554518
 top=island
 tag=效率
 tag.en=Productivity
@@ -64,6 +64,20 @@ icon=icon.png|81ac5d947e313be893b8c634ce3f0d010f132bb6e173a98d4458597750301c7d|4
 preview=preview.jpg|f9436e71189796742c038c07ba32c56af6e74f9d71e56a26fbb5694cdc9c8dd1|40217
 file=ask.ps1|38046ad6a0279e34cceb82baa37aedd36130d8f07053e67c6033ae0cecc7da50|17613
 file=plugin.ini|8375c1c23f2b3fff1f7ff029c229024dd0941f94e3f23e14f81f8aa0b54cb13e|1013
+
+[auto-theme]
+name=日夜模式
+desc=定时切换 Windows 和应用的深浅配色，支持临时切换
+name.en=Auto Theme
+desc.en=Schedule light and dark modes for Windows and apps, with temporary overrides
+author=LionKo
+tag=系统
+run=1
+version=1.1.1
+api=4
+icon=icon.png|9a129f2d8c5d2f5c193965b7e4b3e6c39eb3d307c7438390bf77530ace98727c|19186
+file=auto-theme.ps1|856be9242882c114f0e1ac97ac9ad1b93322d444914f603e464ed1440924a78c|6252
+file=plugin.ini|fa522788db3230ea8de36560406521a3d00eccc40df0ed30bee096c8d94477c3|627
 
 [caffeine]
 name=防息屏
