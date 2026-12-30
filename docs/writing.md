@@ -170,6 +170,7 @@ desk.island(cups > 0 && cups < 8 ? {
 | `value` | 0–100，Dock 小组件显示成圆环 | |
 | `color` | 文字或圆环颜色，如 `#30D158`，留空跟随主题 | |
 | `cover=1` | 显示正在播放的封面（Dock、灵动岛） | |
+| `cover_wheel=1`、`cover_player=1`、`cover_hide=1` | Dock 封面可分别启用滚轮切歌、单击打开播放器和未播放时隐藏。未指定时维持原行为。空闲时要打开的本机应用由用户在设置中选择。 | |
 | `anim=bars` | 随音量跳动的音柱（顶栏、灵动岛） | |
 | `stack=1` | 顶栏上把 `text` 里用**两个空格**隔开的两段叠成上下两行小字，占的宽度少一半。0.2.4 起有效，更早的版本照常显示一行 | |
 | `lyrics=online` | 本地没有歌词时，把歌名和歌手发给 QQ 音乐和 lrclib.net 查询。启用后对灵动岛同样有效 | 只用本地 |
@@ -682,7 +683,7 @@ flash_jobs=1
 | `opt_min_width` | 空闲胶囊最小宽度，0 自适应，最大 600。 |
 | `opt_parts`、`opt_span` | 开启并排后限制活动数量（1 到 4）和总宽度（240 到 860）。 |
 | `opt_overview` | 设为 1 后，展开首页的 `surface.overview` 包含 CPU、内存、计时和权限允许的活动摘要。绑定 `page.N` 可以跳到当前快照中索引为 N 的页面。 |
-| `opt_left`、`opt_right` | `0` 留空，`1` 时钟，`2` 日期，`3` 天气，`4` CPU，`5` 内存，`6` 电量 |
+| `opt_left`、`opt_right` | `0` 留空，`1` 时钟，`2` 日期和星期，`3` 天气，`4` CPU，`5` 内存，`6` 电量，`7` 日期，`8` 星期 |
 | `opt_city` | 天气城市，选用天气并填写后才联网查询 Open-Meteo |
 | `opt_lines` | 展开显示歌词行数，官方岛提供 0、1、3、5 |
 | `flash_idle`、`flash_bounce` | 空闲时仍显示、弹性动画 |
@@ -846,6 +847,7 @@ desk.islandHost.onChange(s => {
 | `jobs` | window | `items`，`job.0` 定位窗口 |
 | `audio`、`devices` | audio 或 devices | 音量页用 `volume`、`mute`、`output.0`，设备页用 `mic` |
 | `files`、`drop` | files | 文件名和选中状态。`mark.0`、`file.0`、`drop.0`。复制还需 clipboard |
+| `weather` | island | `opt_forecast=1` 启用。按 `opt_city` 查询实况和未来三天的 `days`，无数据时显示 `message`。`prefs` 进入设置。 |
 | `clipboard` | clipboard | `items` 内有文本片段，`copy.0`、`pin.0`、`remove.0` |
 | `notifications` | notifications | 应用、标题和正文行。`ask` 请求系统授权，`note.0` 打开通知 |
 

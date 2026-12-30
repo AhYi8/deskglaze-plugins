@@ -3,7 +3,7 @@ type DGPermission = 'net'|'run'|'window'|'media'|'layer'|'layout'|'ipc'|'bus'|'a
 type DGAction = {act:string;text:string};
 type DGItem = {text?:string; sub?:string; icon?:string; color?:string; act?:string; value?:string|number; open?:string; args?:string; [k:string]:unknown};
 type DGActivity = DGItem & {level?:'active'|'urgent'|'passive'; bare?:boolean; w?:number; draw?:string[]};
-type DGSurfacePage = 'home'|'media'|'timer'|'watch'|'jobs'|'files'|'drop'|'devices'|'notifications'|'clipboard'|'audio'|'activity';
+type DGSurfacePage = 'home'|'media'|'timer'|'watch'|'jobs'|'files'|'drop'|'devices'|'notifications'|'clipboard'|'weather'|'audio'|'activity';
 type DGPage = {index:number;kind:DGSurfacePage;selected:boolean;active:boolean;id?:string;name?:string;icon?:string;panel?:boolean};
 type DGSlot = {
   kind:DGSurfacePage;w:number;h:number;id?:string;text?:string;icon?:string;color?:string|null;value?:number|null;

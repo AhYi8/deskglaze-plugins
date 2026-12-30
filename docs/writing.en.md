@@ -171,6 +171,7 @@ If you specify both `js` and `run`, versions with JavaScript support prefer `js`
 | `value` | A number from 0 to 100. Dock widgets draw it as a ring. |  |
 | `color` | Text or ring color, e.g. `#30D158`. Leave blank to follow the theme. |  |
 | `cover=1` | Show the current album cover in the Dock or on the island. |  |
+| `cover_wheel=1`, `cover_player=1`, `cover_hide=1` | Enable scrolling to skip tracks, clicking a Dock cover to show the player, or hiding it when idle. All default to off. Users can select a local app for idle clicks. |  |
 | `anim=bars` | Volume bars in the top bar or on the island |  |
 | `stack=1` | Separate two parts of `text` with **two spaces** to stack them in smaller type and save width. Available since 0.2.4. Earlier releases show one line. |  |
 | `lyrics=online` | If local lyrics are missing, send the song title and artist to QQ Music and lrclib.net. Also applies to the island. | Local only |
@@ -683,7 +684,7 @@ Both [Dynamic Island](https://github.com/perfree/deskglaze-island) and [Orbit](h
 | `opt_min_width` | Minimum idle pill width, up to 600. Set to 0 for automatic sizing. |
 | `opt_parts`, `opt_span` | Limit the number of side-by-side activities (1 to 4) and total width (240 to 860). |
 | `opt_overview` | Set to 1 for CPU, memory, timers and permitted activity summaries in `surface.overview` on the expanded Home page. Bind `page.N` to open page index N from the current snapshot. |
-| `opt_left`, `opt_right` | `0` blank, `1` clock, `2` date, `3` weather, `4` CPU, `5` memory, `6` battery |
+| `opt_left`, `opt_right` | `0` blank, `1` clock, `2` date and weekday, `3` weather, `4` CPU, `5` memory, `6` battery, `7` date, `8` weekday |
 | `opt_city` | Weather city. DeskGlaze queries Open-Meteo only when weather is selected and a city is set. |
 | `opt_lines` | Number of expanded lyric lines. The official island offers 0, 1, 3 or 5. |
 | `flash_idle`, `flash_bounce` | Stay visible when idle, bounce animation |
@@ -847,6 +848,7 @@ Use up to 128 canvas commands in `body`. Coordinates start at the top left of th
 | `jobs` | window | `items`. `job.0` focuses a window. |
 | `audio`, `devices` | audio or devices | `volume`, `mute`, `output.0` on the audio page and `mic` on the devices page. |
 | `files`, `drop` | files | Names and selection state. `mark.0`, `file.0`, `drop.0`. Copying also requires clipboard. |
+| `weather` | island | Use `opt_forecast=1` with `opt_city` for local conditions and the next three days. Read `days` or display `message` when unavailable. Bind `prefs` to open settings. |
 | `clipboard` | clipboard | `items` contains snippets. `copy.0`, `pin.0` and `remove.0`. |
 | `notifications` | notifications | App, title and body lines. `ask` requests system access and `note.0` opens a notification. |
 
