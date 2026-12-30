@@ -1,6 +1,6 @@
 # 自动生成，不要手改
-ref=0cd05c9fef30322b689677cdc294950170015113
-time=1798624995
+ref=a87817afbd78b452e297eba70026c4b5e5589130
+time=1798634569
 top=island
 tag=效率
 tag.en=Productivity
@@ -206,14 +206,14 @@ file=plugin.ini|44a4831e8767be5cbe1a00d7c020ef227762feb43b80056edb0ef32adcbf3264
 
 [dock-music]
 name=专辑封面
-desc=正在播放的封面，点击控制播放
+desc=点击封面打开播放器，右键控制播放，可开启滚轮切歌
 name.en=Album cover
-desc.en=Cover of what is playing, click for controls
+desc.en=Click for player, right-click for controls. Optional scroll to skip tracks.
 author=perfree
 tag=影音
 icon=icon.png|233a4b18ff5b5f6fb19d33a6f8a6ee8091a3db681f69c0ced54a70495fa5fb05|5652
 preview=preview.jpg|700e4e2828d8b335567a3cef9c230010619ecdd387037428016067ade60ee8db|23903
-file=plugin.ini|10b38bc86c1498bc14dae6cf32f2192d51e6b2aab7fdbc562059a056fb6df3ff|374
+file=plugin.ini|36329b7a466baaff952eef89eea5209bf37b4109684b91030b4dc6e34b0a0681|827
 
 [docker]
 name=Docker 容器
