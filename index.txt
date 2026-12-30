@@ -1,6 +1,6 @@
 # 自动生成，不要手改
-ref=6d7495f59d2bae9bd675a5bfe2d7cacf00384c61
-time=1798597884
+ref=d62322224e5eda127a505c35c4d621374ec64507
+time=1798604058
 top=island
 tag=效率
 tag.en=Productivity
@@ -46,11 +46,11 @@ desc.en=Hosts Argus native taskbar monitor window in the top bar
 author=AhYi8
 tag=监控
 run=1
-version=1.0.1
+version=1.0.2
 api=6
 icon=icon.png|7fdd8b313c24d62a0c3a187a9b2f50450a04eaab8e33bcb5dad76e5592259d4f|14383
-file=plugin.ini|75e1e6fcd41c670ffa53b9159fceda2049d11b0d99e3712e971d80fcdbcaa33f|433
-file=reattach.ps1|524277461b01f7ac13180335166bcd8cb1eac5a802ccb47250c16ed4793a4bba|7760
+file=plugin.ini|0933f703b51a0304a2db0d771223e554861411084aa9979661e87a16c0594af6|433
+file=reattach.ps1|6904ec3dd120a185135ca36933da2443fea6449b3784f749e196fa0fd2ca04a8|10758
 
 [ask-ai]
 name=AI 快问
@@ -582,10 +582,11 @@ desc.en=Current weather and a six-day forecast from open-meteo.com
 author=perfree
 tag=生活
 run=1
+version=1.0.1
 icon=icon.png|6406814fa0339ad298468cea30b65146912cc7aa0a66fc086a8b9dd298d945e4|4020
 preview=preview.jpg|d0c9ed9118d0d88f682c3c2b32c95d6e77a949a407971167e4d10d4da8fda9e7|28911
-file=plugin.ini|65127d05b2d85da7815c87bbf076b0b1b20597ac67d6ca5348745fd30f2b0f2a|757
-file=weather.ps1|7eeed9788efb9fc494c800476a90141b53ee08324d0bdb9f3154842ccdd2b0ec|4920
+file=plugin.ini|377d4fb381bad5ffbec948bfc203ca98b8f6cb941c8d624bed5695f090aaeb25|771
+file=weather.ps1|29679f6778176d806e7674bd7deab0066f73fc70e94df6d8ed11dfd233a3e2b7|5255
 
 [world-clock]
 name=世界时钟
