@@ -63,6 +63,8 @@ def check(root):
     version = int(data.get("api",0))
     permissions = set(map(str.strip, data.get("permissions","").split(","))) - {""}
     uses_api10 = NEW.intersection(k.split(".")[0] for k in data) or permissions - LEGACY_PERMS
+    if permissions.intersection({"calendar","sound","spectrum"}) and version < 11:
+        errors.append("sound, calendar and spectrum require api=11")
     if not 0 <= version <= API or (uses_api10 and version < 10):
         errors.append(f"expected a compatible api (host {API}, new extensions require 10)")
     if "provides" in data and data["provides"]!="island-host":
@@ -153,7 +155,7 @@ def dev(root,exe,once):
                                 parts=control.strip().split()
                                 settings[k.strip()]=(" ".join(parts[1:]).split(";")[0].partition(":")[2] if parts[0]=="choice" else parts[4] if parts[0]=="slider" else " ".join(parts[1:]))
                         rev+=1
-                        send(t="load",dir=str(root),file=m["js"],sets=settings,data=tmp,perms=[s.strip() for s in m.get("permissions","").split(",") if s.strip()],lang="zh",api=API,rev=rev)
+                        send(t="load",dir=str(root),file=m["js"],sets=settings,data=tmp,perms=[s.strip() for s in m.get("permissions","").split(",") if s.strip()],lang="zh",level=int(m.get("api",0)),api=API,rev=rev)
                         if m.get("provides")=="island-host":
                             send(t="event",name="islandState",data=dict(version=1,rev=1,width=190,height=32,expanded=False,focus="demo",activities=[dict(id="demo",level="active",text="Preview",value=70)]))
                     time.sleep(0.5)

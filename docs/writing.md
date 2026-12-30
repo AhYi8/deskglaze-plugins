@@ -2,13 +2,14 @@
 
 **简体中文** · [English](writing.en.md)
 
-**第一次写插件？先做下面的计数器。** 只需记事本和已安装的 DeskGlaze。能看到顶栏上的「0 杯」后，再挑自己需要的功能。本文以 API 10 为准，旧插件继续按各自声明的版本运行。
+**第一次写插件？先做下面的计数器。** 只需记事本和已安装的 DeskGlaze。能看到顶栏上的「0 杯」后，再挑自己需要的功能。本文以 API 11 为准，旧插件继续按各自声明的版本运行。
 
 ## 按需求找答案
 
 | 我想做什么 | 直接看这里 | 可以照着改的代码 |
 | --- | --- | --- |
 | 让第一个插件跑起来 | [第一步，显示一行字](#第一步显示一行字) · [第二步，点一下记一杯](#第二步点一下记一杯) | [天气模板](../template) |
+| 播放声音、做动画、定时提醒、看资源占用 | [API 11](#api-11) | [类型声明](../sdk/deskglaze.d.ts) |
 | 让别人在设置里改颜色、开关或语言 | [配置与设置](#配置与设置) | [带可选设置的官方岛](https://github.com/perfree/deskglaze-island/blob/main/plugin.ini) |
 | 响应点击、保存数据、调用网络接口 | [JavaScript 入门](#javascript-入门) · [权限](#权限) | [交互演示](../plugins/js-demo) |
 | 同时出现在顶栏、Dock 和控制中心 | [显示位置与命令](#显示位置与命令) | [工作台](../examples/plugins/workbench) |
@@ -151,6 +152,7 @@ desk.island(cups > 0 && cups < 8 ? {
 | 6 / 7 | 6 支持图标包，7 支持本地进程通信和扩展输入交互 |
 | 8 / 9 | 8 提供多屏和 Dock 项目位置，9 支持图层材质和带透明度的颜色 |
 | 10 | 灵动岛提供者、多位置、命令、多实例、插件服务、独立进程以及新增原生接口 |
+| 11 | [声音、语音、频谱、事件、拖放、动画、计划任务、二进制、长连接、服务发现与资源管理](#api-11) |
 
 ### plugin.ini
 
@@ -389,7 +391,8 @@ permissions=net,media
 | `ipc` | 本地消息与命名管道 |
 | `island` | 当前 JS 灵动岛提供者读取公共活动、绘制和切换焦点。活动发布者无需此权限 |
 | `bus` | 运行中的插件广播事件或向允许的调用者提供服务 |
-| `audio`、`devices` | 分别控制音频输出和麦克风、无线设备 |
+| `audio`、`devices` | `audio` 控制音频输出，`devices` 控制麦克风、无线设备和亮度 |
+| `sound`、`spectrum`、`calendar` | [API 11](#api-11) 分别用于播放本地声音和语音、订阅五段频谱、只读访问已同步的日历 |
 | `manage`、`apps` | 分别操作已枚举的窗口和应用 |
 | `files`、`clipboard` | 分别访问实例文件及用户授权的目录、系统剪贴板 |
 | `wallpaper`、`notifications` | 分别访问壁纸和当前通知列表 |
@@ -422,7 +425,7 @@ load();
 - 返回值有 `ok`、`status`、`text()`、`json()`
 - 只能访问 `https` 和本机的 `http`（`localhost`、`127.0.0.1`）
 - 每个请求最多 15 秒，发送最多 256 KB，收到最多 1 MB
-- `body` 是对象时会自动转成 JSON，`Content-Type` 要自己写在 `headers` 里
+- API 11 的 `body` 可直接传 ArrayBuffer 和类型化数组，其他对象会自动转成 JSON，`Content-Type` 要自己写在 `headers` 里
 - 断网、超时会抛出错误，记得 `try`
 
 ### 运行命令
@@ -1040,6 +1043,85 @@ desk.panel([
 
 ---
 
+## API 11
+
+声音播放、服务发现和下表中的新接口都需要在 `plugin.ini` 写 `api=11`。用到哪个权限就把它加到同一行 `permissions=` 中。主程序的 `desk.api` 表示它支持的最高版本，清单仍决定插件能否加载 API 11 扩展。只用早期接口的插件可保留原版本。完整签名见 [SDK](../sdk/deskglaze.d.ts)。
+
+### 第一次播放声音
+
+在 `%APPDATA%\DeskGlaze\plugins\bell-check\` 建两个 UTF-8 文件。启用后，点击顶栏的「试听」会播放一次 Windows 提示音，无需另备文件。
+
+**plugin.ini**
+
+```ini
+name=提示音测试
+version=1.0.0
+api=11
+js=main.js
+permissions=sound
+```
+
+**main.js**
+
+```js
+desk.bar({text:'试听', act:'preview'})
+desk.on('act', async ({act}) => {
+  if (act === 'preview') {
+    try { await desk.sound.beep('info') }
+    catch (error) { console.error(String(error)) }
+  }
+})
+```
+
+要播放自己的音效，把 `bell.wav` 放到插件根目录，打包时在模板的 `FILES` 中列出它。把上面的 `await desk.sound.beep('info')` 换成下面两行。
+
+```js
+const sound = await desk.sound.play('bell.wav', {volume:0.35})
+if (sound.id === 0) console.log('当前处于静音状态')
+```
+
+- 支持 WAV、MP3、OGG，单个文件最多 4 MiB，能否解码取决于系统组件。音量范围为 0 到 1。使用 `loop:true` 循环时，保留句柄并在结束时调用 `await sound.stop()`。句柄还支持 `pause()`、`resume()`、`setVolume(v)`，`desk.sound.stopAll()` 只停止本实例的播放。
+- `desk.speech.speak(text, options)` 使用系统语音，单次最多 256 个字符，返回同类句柄。每实例最多 4 路同时播放，每秒最多启动 8 次。无声时检查插件详情里的「允许播放声音」、勿扰、全屏和 Windows 声音方案。
+- `desk.notify({id:'break',title:'休息一下',sound:'bell.wav',actions:[{text:'知道了',act:'ack'}]})` 在通知展示时请求播放音效。最多 3 个按钮，点击通过 `act` 事件返回。用 `desk.notification.update(id, value)` 传完整内容，用 `dismiss(id)` 撤回。普通提醒不需要 `notifications` 权限，附带声音才需要 `sound`。
+
+### 按需使用新接口
+
+| 要做什么 | 权限 | 调用与限制 |
+| --- | --- | --- |
+| 图层动画 | `layer` | 先创建图层，再用 `desk.layer.animate('card',{x:60,scale:1,opacity:1,rotate:0},{duration:300,easing:'spring'})`。时长为毫秒，角度为度。帧图用 `desk.animation.sprite`，停止用 `desk.animation.cancel('card')`。 |
+| 读取图片 | 无 | `await desk.image.load('icon.png',128,128)` 返回尺寸和预乘透明度的 BGRA 像素。源图最大 4 MiB，输出边长上限 512。 |
+| 二进制与拖放 | `files` | `desk.files.readBytes(name)`、`writeBytes(name, bytes)` 读写实例数据目录，单文件最多 1 MiB。监听 `drop` 后用 `readDropped(file.id)` 读取，下一次拖放或卸载使旧编号失效。图层还需 `layer` 和 `acceptDrop:['files']`。 |
+| 网络 | `net` | `fetch` 支持二进制请求体和 `response.arrayBuffer()`。`desk.net.webSocket(url, handlers)` 可发文本，接收文本或 ArrayBuffer。`desk.net.sse(url, handlers)` 合并多行 data。使用 WSS、HTTPS 或本机地址。每实例共 2 条连接，单消息上限 64 KiB，结束后调用 `close()`。 |
+| 计划任务 | 无 | `desk.schedule.at(id, unixMs, fn)`、`daily(id,'09:30',fn)`、`weekly(id,[1,3,5],'09:30',fn)` 共用一个定时器，每实例最多 64 项。按本地时间，周日为 0。重载时调用 `restore(id, fn)` 重新绑定回调。插件停用期间不会唤醒主程序，恢复后默认补一次，传 `{missed:'skip'}` 可跳过迟到一分钟以上的任务。 |
+| 结构化存储 | 无 | `const tasks=desk.db.table('tasks')` 后用 `tasks.put({id:1,done:false})`、`tasks.query({done:false})`、`get(id)`、`remove(id)`、`clear()`。每表最多 4096 行，与计划和普通存储共享 1 MiB。 |
+| 多语言 | 无 | `desk.i18n.register({zh:{hi:'你好，{name}'},en:{hi:'Hello, {name}'}})`，用 `desk.i18n.t('hi',{name:'Ada'})` 取值。缺词时回退到英文，再回退到键名。 |
+| 日历 | `calendar` | `desk.calendar.events(from,to)` 只读已同步事件，Unix 毫秒，默认未来 7 天，最长 366 天，最多 128 条。变动事件为 `calendar.changed`。 |
+| 音量与亮度 | `audio`、`devices` | `desk.audio.sessions()` 和 `desk.audio.setSession(id,{volume,mute})` 需要 `audio`。`desk.devices.brightness(value?)` 需要 `devices`，范围为 0 到 1。 |
+
+### 订阅与资源管理
+
+只在面板打开期间显示五段频谱时，声明 `permissions=spectrum`。下面的代码假设插件已有面板，用顶栏展示峰值。
+
+```js
+let off
+desk.on('show', () => {
+  off ??= desk.media.onSpectrum(bands => {
+    desk.bar({text:Math.round(100 * Math.max(...bands)) + '%'})
+  })
+})
+desk.on('hide', () => { off?.(); off = undefined })
+```
+
+频谱订阅最多约每秒 15 次，数值不变时不会重复发送，全屏或省电时暂停。以下事件也用 `desk.on(name, fn)`，不用时调用返回的取消函数。
+
+- 无需额外权限即可订阅 `system.lock`、`system.unlock`、`system.suspend`、`system.resume`、`fullscreen.changed`、`idle.changed`。
+- `window` 对应 `app.started`、`app.closed`，以应用首个窗口出现或最后一个窗口关闭为准。`layout` 对应 `dock.itemClicked`、`dock.itemHovered`。
+- `devices` 对应 `device.connected`、`device.disconnected`。`clipboard` 对应 `clipboard.changed`，事件不带剪贴板内容。
+
+在插件中心打开运行中的 JS 插件详情，检查定时器、队列、图层、连接和播放数量。先打开面板再关闭，确认不再使用的资源已释放。JS CPU 表示执行回调的单核时间占比，脚本内存只统计 QuickJS 堆。原生解码、工作线程和显存需另用系统工具测量。
+
+---
+
 ## 原生能力
 
 **先试一个不用申请权限的调用。** 在第二步的清单中把 `api` 改成 `10`，用下面的代码替换 `main.js`。载入时读一次内存数据，以后每次打开面板再读一次。
@@ -1163,6 +1245,35 @@ desk.plugins.call('weather-demo', 'temperature')
 ```
 
 先启用天气插件，再启用时钟插件，时钟会显示「气温 26°」。广播只送给当时正在运行的接收者，所以订阅端启动时主动查一次。涉及隐私的数据用指定调用者的服务，并验证参数。完整示例见[工作台](../examples/plugins/workbench)和[订阅端](../examples/plugins/workbench-client)。
+
+### 发现服务并处理提供者重载
+
+把上例双方的清单都改为 `api=11`，保留 `permissions=bus`。服务端用下面的代码替换原有 `expose` 调用。第四个参数是服务版本。
+
+```js
+const release = desk.plugins.expose('temperature', ['clock-demo'], () => 26, 2)
+release.ready.catch(console.error)
+```
+
+在 `clock-demo` 中保留 `show` 和广播订阅，把原有 `desk.plugins.call` 替换为以下代码。可以先启动时钟，再启用或停用天气插件，验证界面能否跟上服务状态。
+
+```js
+let revision = 0
+async function refresh() {
+  const stamp = ++revision
+  try {
+    const service = await desk.plugins.connect('temperature', 2, 'weather-demo')
+    const temp = await service.call()
+    if (stamp === revision) show(temp)
+  } catch {
+    if (stamp === revision) desk.bar({text:'天气服务不可用'})
+  }
+}
+desk.on('plugins.changed', refresh)
+refresh()
+```
+
+`desk.plugins.discover('temperature', 2)` 只列出允许当前实例调用且版本至少为 2 的在线服务。连接绑定了提供者和实际版本，服务更新后重新连接。每实例最多注册 32 个服务，每个服务最多允许 32 个调用者。并发调用上限为 16，超时为 5 秒。不再提供服务时执行 `await release()`。
 
 ### 和本机程序通信
 

@@ -4,12 +4,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { LIMIT, PERMS, extensions, icons, ini as linesOf, proseErrors } from './lib/plugin.mjs';
+import { LIMIT, PACKAGE_EXT as EXT, PERMS, extensions, icons, ini as linesOf, proseErrors } from './lib/plugin.mjs';
 import { kind as renamed } from './lib/util.mjs';
 
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'plugins');
 const NAME = /^(?!\.)[A-Za-z0-9_.-]{1,64}(?<!\.)$/, ID = /^[a-z0-9][a-z0-9-]{1,31}$/;
-const EXT = ['.jpg', '.ini', '.ps1', '.py', '.js', '.lua', '.txt', '.json', '.md', '.svg', '.png', '.html', '.css', '.ico', '.zip'];
 // index.txt 里不能有更大的：DeskGlaze 0.2.2 及更早的版本遇到了，整个商店都打不开。这样的插件写进 index-more.txt
 const MAX_FILE = 1024 * 1024, MAX_FILES = 20;
 

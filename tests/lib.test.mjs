@@ -159,6 +159,18 @@ test('CNB：确认时只用自己的地址，别的主机和仓库都不会收�
   for (const v of ['https://evil.example/asset-upload-confirmation/tok/ORG/x/a%20b.zip?ttl=9', 'https://cnb.cool/ORG/other/-/releases/r9/asset-upload-confirmation/tok/ORG/x/a%20b.zip', '/x/asset-upload-confirmation/tok/ORG/x/a%20b.zip']) assert.equal(c.confirm(v, 'r1'), want);
 });
 
+test('API 11 permissions and bundled sound files', () => {
+  for (const permissions of ['sound', 'calendar', 'spectrum']) {
+    assert.match(see({ api: '10', permissions }).errs.join(), /api=11/);
+    assert.deepEqual(see({ api: '11', permissions }).errs, []);
+  }
+  const assets = { 'chime.wav': Buffer.from('wav'), 'bell.mp3': Buffer.from('mp3'), 'ping.ogg': Buffer.from('ogg') };
+  const pkg = see({ api: '11', permissions: 'spectrum,calendar,sound' }, assets);
+  assert.deepEqual(pkg.errs, []);
+  assert.deepEqual(pkg.meta.permissions, ['sound', 'calendar', 'spectrum']);
+  assert.ok(see({ api: '11', permissions: 'sound' }, { 'bell.exe': Buffer.from('x') }).errs.length);
+});
+
 test('API 10 provider, capabilities and declaration validation', () => {
   const provider = { api: '10', provides: 'island-host', opt_shape: '1', flash_idle: '1' };
   assert.deepEqual(see({ ...provider, js: null }, { 'main.js': null }).errs, []);

@@ -367,7 +367,7 @@
     },
     "permissions": {
      "type": "array",
-     "maxItems": 17,
+     "maxItems": 20,
      "items": {
       "enum": [
        "net",
@@ -386,7 +386,10 @@
        "island",
        "notifications",
        "manage",
-       "devices"
+       "devices",
+       "sound",
+       "calendar",
+       "spectrum"
       ]
      }
     },

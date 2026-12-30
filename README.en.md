@@ -42,6 +42,7 @@ Start with the [template](template). Follow the [publishing instructions](docs/w
 - Scripts must not download and run other code, ask for administrator rights or collect personal information
 - If it goes online, say in `desc` which site it connects to
 - Write `api=4` if you use `js=`, `look_`, `replaces=`, `control=` or `search=`; `api=5` for the `layer` or `layout` permission; `api=6` for `icons=`, `icon_app=` or `icon_sys=`; `api=8` for `dock.items`, `bar.parts` or `desk.dock.poke`. Use `api=7` for IPC, `api=9` for layer materials and `api=10` for island providers, native extensions and multiple surfaces. Only declare the `permissions` you really use
+- [API 11](docs/writing.en.md#api-11) introduces `sound`, `calendar` and `spectrum`. Bundle WAV, MP3 or OGG files up to 4 MiB each in the plugin root.
 - If built-in variables can do it, don't start a script; it uses fewer resources
 
 ## Security
