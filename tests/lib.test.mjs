@@ -1,11 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { deflateRawSync } from 'node:zlib';
 import { sha, ver, cmp, validate, quiet, args } from '../tools/lib/util.mjs';
 import { seal, open, next, newKey, loadKey } from '../tools/lib/seal.mjs';
 import { pack, unpack } from '../tools/lib/zip.mjs';
-import { inspect, picture } from '../tools/lib/plugin.mjs';
+import { describe, ini, inspect, picture } from '../tools/lib/plugin.mjs';
+import { load as legacyLoad } from '../tools/lib/legacy.mjs';
 import { pull } from '../tools/lib/net.mjs';
 import { Cnb } from '../tools/lib/cnb.mjs';
 import { author, png, World } from './mock.mjs';
@@ -165,4 +169,144 @@ test('API 10 provider, capabilities and declaration validation', () => {
   assert.match(see({ api: '10', contribute: 'unknown:a' }).errs.join(), /contribute/);
   assert.match(see({ api: '10', command: 'missing-title' }).errs.join(), /command/);
   assert.ok(see({ api: '10', contribute: 'control:stats' }).meta.capabilities.includes('control'));
+});
+
+const baseIni = 'name=示例\ndesc=一句话说明\nauthor=sample\ntag=生活\nversion=1.0.0\napi=4\njs=main.js\n';
+const raw = extra => see({}, { 'plugin.ini': Buffer.from(baseIni + extra) });
+function legacyProse(extra) {
+  const data = Buffer.from(baseIni + extra);
+  const idx = `ref=${'a'.repeat(40)}\ntime=10\n[demo]\nname=示例\ndesc=一句话说明\nauthor=sample\ntag=生活\nversion=1.0.0\napi=4\nfile=plugin.ini|${sha(data)}|${data.length}\n`;
+  return legacyLoad(idx, (_r, p) => p === 'plugins/demo/plugin.ini' ? data : null).plugins.demo;
+}
+
+test('插件：多段简介 about、作者备注 note 与更新描述 news 解析与边界校验', () => {
+  const ok = raw('about=第一段完整介绍\nabout=第二段玩法说明\nabout.en=First paragraph\nabout.en=Second paragraph\nnote=默认关闭破坏模式\nnote.en=Destruction off by default\nnews=新增详情页展示\nnews=优化拖动性能\nnews.en=Added detail page\n');
+  assert.deepEqual(ok.errs, []);
+  assert.deepEqual(ok.meta.about, { zh: ['第一段完整介绍', '第二段玩法说明'], en: ['First paragraph', 'Second paragraph'] });
+  assert.deepEqual(ok.meta.notes, { zh: ['默认关闭破坏模式'], en: ['Destruction off by default'] });
+  assert.deepEqual(ok.meta.news, { zh: ['新增详情页展示', '优化拖动性能'], en: ['Added detail page'] });
+
+  // schema 接受带 about / notes / news 的目录载荷，并拒绝空字符串和超限数组
+  const s = JSON.parse(fs.readFileSync(at('../schemas/index-v2.json'), 'utf8'));
+  const rich = structuredClone(V.store.payload);
+  rich.plugins[0].about = ok.meta.about;
+  rich.plugins[0].notes = ok.meta.notes;
+  rich.plugins[0].releases[0].news = ok.meta.news;
+  assert.deepEqual(validate(s, rich), []);
+  const badSchema = structuredClone(rich);
+  badSchema.plugins[0].releases[0].news = { zh: ['   '] };
+  assert.notDeepEqual(validate(s, badSchema), []);
+  const badSchemaCtrl = structuredClone(rich);
+  badSchemaCtrl.plugins[0].notes = { zh: ['甲\u2028乙'] };
+  assert.notDeepEqual(validate(s, badSchemaCtrl), []);
+  for (const badStr of ['\u0000', '\u007f', '\u202e', '前\u0000后', '前\u007f后', '前\u202e后', '\t前导']) {
+    const badCase = structuredClone(rich);
+    badCase.plugins[0].about = { zh: [badStr] };
+    assert.notDeepEqual(validate(s, badCase), [], `schema must reject ${JSON.stringify(badStr)}`);
+  }
+  const badSchemaOver = structuredClone(rich);
+  badSchemaOver.plugins[0].about = { zh: Array.from({ length: 9 }, (_, i) => `第${i}段`) };
+  assert.notDeepEqual(validate(s, badSchemaOver), []);
+
+  // 各类不合规写法都能明确报错（含控制符、前导/尾随制表符与行分隔符、BiDi、emoji 边界与英文行数）
+  const has = (r, m) => assert.match(r.errs.join('\n'), m);
+  has(raw('about=\n'), /about= 不能为空/);
+  has(raw('note.en=Only English\n'), /也要写中文的 note=/);
+  has(raw('news.en=\nnews=有中文\n'), /news\.en= 不能为空/);
+  has(raw('about=甲\u2028乙\n'), /控制字符/);
+  has(raw('about=\t前导制表符\n'), /控制字符/);
+  has(raw('note=尾随分隔符\u2028\n'), /控制字符/);
+  has(raw('news=有效中文\nnews.en=\u2029leading\n'), /控制字符/);
+  has(raw('note=甲\u202E乙\n'), /控制字符/);
+  has(raw('news=甲\u0000乙\n'), /控制字符/);
+  assert.deepEqual(raw(`about=${'🎉'.repeat(200)}\n`).errs, []);
+  has(raw(`about=${'🎉'.repeat(201)}\n`), /about= 每行最多 200 个字/);
+  has(raw(`about=好\n${Array.from({ length: 9 }, (_, i) => `about.en=line ${i}\n`).join('')}`), /about\.en= 最多写 8 行/);
+  has(raw(Array.from({ length: 9 }, (_, i) => `about=第${i}段\n`).join('')), /about= 最多写 8 行/);
+  has(raw(Array.from({ length: 7 }, (_, i) => `note=第${i}条\n`).join('')), /note= 最多写 6 行/);
+  has(raw(Array.from({ length: 7 }, (_, i) => `news=第${i}条\n`).join('')), /news= 最多写 6 行/);
+  has(raw(`about=${'字'.repeat(201)}\n`), /about= 每行最多 200 个字/);
+  has(raw(`about=好\nabout.en=${'a'.repeat(361)}\n`), /about\.en= 每行最多 360 个字符/);
+  has(raw(`note=${'字'.repeat(161)}\n`), /note= 每行最多 160 个字/);
+  has(raw(`news=${'字'.repeat(161)}\n`), /news= 每行最多 160 个字/);
+
+  // legacy.load 导入同样强制校验 about / note / news 并拒绝违规清单
+  const loaded = legacyProse('about=旧仓简介\nnote=旧仓备注\nnews=旧仓更新\n');
+  assert.deepEqual(loaded.meta.about, { zh: ['旧仓简介'] });
+  assert.deepEqual(loaded.meta.notes, { zh: ['旧仓备注'] });
+  assert.deepEqual(loaded.release.news, { zh: ['旧仓更新'] });
+  assert.throws(() => legacyProse('note.en=Only EN\n'), /也要写中文的 note=/);
+});
+
+const zhOnly = 'about.zh=简介\nnote.zh=备注\nnews.zh=更新\n';
+const bilingual = zhOnly + 'about.en=About\nnote.en=Note\nnews.en=News\n';
+const unsupported = 'about.ja=\nnote.fr=texte\nnews.de=neu\nabout.zh.cn=多段后缀\n';
+const trailingDot = ['about.=文本', 'about.=', 'note.=文本', 'news.=文本'];
+const mixed = 'about=第一段\nabout.zh=第二段\nabout=第三段\n';
+const overflow = 'about=一段\n'.repeat(8) + 'about.zh=多余\n'
+  + 'note.zh=一条\n' + 'note=备注\n'.repeat(6)
+  + 'news=更新\n' + 'news.zh=一条\n'.repeat(6);
+
+test('插件与旧清单：.zh 单语、双语和混写按原顺序提取', () => {
+  for (const extra of [zhOnly, bilingual]) {
+    const { errs, meta } = raw(extra), old = legacyProse(extra);
+    assert.deepEqual(errs, []);
+    const expected = (zh, en) => ({ zh: [zh], ...(extra === bilingual ? { en: [en] } : {}) });
+    assert.deepEqual(meta.about, expected('简介', 'About'));
+    assert.deepEqual(old.meta.about, meta.about);
+    assert.deepEqual(meta.notes, expected('备注', 'Note'));
+    assert.deepEqual(meta.news, expected('更新', 'News'));
+    assert.deepEqual(old.meta.notes, meta.notes);
+    assert.deepEqual(old.release.news, meta.news);
+  }
+  const { errs, meta } = raw(mixed);
+  assert.deepEqual(errs, []);
+  assert.deepEqual(meta.about, { zh: ['第一段', '第二段', '第三段'] });
+  assert.deepEqual(legacyProse(mixed).meta.about, meta.about);
+  assert.deepEqual(describe([{ k: 'about', lang: '', v: '简介' }]).about, { zh: ['简介'] });
+});
+
+test('插件与旧清单：拒绝不支持的语言，混写共用中文上限', () => {
+  assert.throws(() => describe(ini(Buffer.from(unsupported))), /about\.ja=.*不支持/);
+  for (const extra of trailingDot) {
+    const error = `${extra.split('=')[0]}= 不支持该语言后缀，只能省略后缀或使用 .zh、.en`;
+    const { errs, meta } = raw(extra);
+    assert.deepEqual(errs, [error]);
+    assert.deepEqual([meta.about, meta.notes, meta.news], [null, null, null]);
+    assert.throws(() => legacyProse(extra), e => e.message.includes(error));
+  }
+  for (const [extra, patterns] of [
+    [unsupported, [/about\.ja=.*不支持/, /note\.fr=.*不支持/, /news\.de=.*不支持/, /about\.zh\.cn=.*不支持/]],
+    [overflow, [/about= 最多写 8 行/, /note= 最多写 6 行/, /news= 最多写 6 行/]],
+    [`about.zh=\nnote.zh=\t备注\nnews.zh=${'字'.repeat(161)}`, [/about= 不能为空/, /note= 不能包含控制字符/, /news= 每行最多 160 个字/]],
+  ]) {
+    const errors = raw(extra).errs.join('\n');
+    for (const pattern of patterns) {
+      assert.match(errors, pattern);
+      assert.throws(() => legacyProse(extra), pattern);
+    }
+  }
+});
+
+test('独立打包模板与商店校验采用相同的语言和行数规则', t => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'dg-prose-'));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  fs.cpSync(at('../template'), cwd, { recursive: true, filter: f => path.basename(f) !== 'dist' });
+  function run(extra) {
+    fs.writeFileSync(path.join(cwd, 'plugin.ini'), baseIni + extra);
+    return spawnSync(process.execPath, ['tools/package.mjs'], { cwd, encoding: 'utf8' });
+  }
+  for (const extra of [zhOnly, bilingual, mixed]) {
+    const { status, stderr } = run(extra);
+    assert.equal(status, 0, stderr);
+    const zip = fs.readFileSync(path.join(cwd, 'dist/sample-weather-1.0.0.zip'));
+    const { errs, meta } = inspect('sample-weather', '1.0.0', zip);
+    assert.deepEqual(errs, []);
+    assert.deepEqual(meta, raw(extra).meta);
+  }
+  for (const extra of [unsupported, ...trailingDot, overflow]) {
+    const { status, stderr } = run(extra);
+    assert.equal(status, 1, stderr);
+    for (const error of raw(extra).errs) assert.ok(stderr.includes(error), stderr);
+  }
 });

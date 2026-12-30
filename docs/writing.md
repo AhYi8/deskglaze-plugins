@@ -157,7 +157,8 @@ desk.island(cups > 0 && cups < 8 ? {
 | 键 | 用途 | 默认值 |
 | --- | --- | --- |
 | `author` / `tag` | 作者 / 商店分类：`效率` `时间` `AI` `开发` `系统` `监控` `影音` `生活` `趣味` `主题` `其他` | |
-| `name` / `desc` | 名称 / 设置页里的说明 | 文件夹名 |
+| `name` / `desc` | 名称 / 商店卡片与设置页的一句话简介 | 文件夹名 |
+| `about` / `note` / `news` | 商店详情页完整简介、作者备注、当前版本更新内容。每种语言分别最多 8 / 6 / 6 行，支持无后缀、`.zh` 和 `.en` | |
 | `version` | 插件自己的版本，如 `1.0.0` | |
 | `place` | `bar` 顶栏、`dock` Dock 小组件、`island` 灵动岛 | `bar` |
 | `island` | 除了 `place` 的位置，还能上[灵动岛](#灵动岛)：`1` 由脚本决定，或者直接写活动的内容 | 不上岛 |
@@ -231,14 +232,18 @@ set=color | 颜色     | color
 ```ini
 name=网速
 name.en=Network speed
+about.zh=在顶栏显示实时网速
+about.en=Shows live network speed in the top bar
 menu=网络设置 | open=ms-settings:network
 menu.en=Network settings | open=ms-settings:network
 set=every | 刷新间隔 | slider 1 10 1 2 秒
 set.en=every | Refresh every | slider 1 10 1 2 s
 ```
 
-- 没写英文的键照常用原来的，可以只翻译一部分。`set.en` 按键名逐项替换。`menu.en`、`ui.en` 写了一条，就整组改用英文的
-- 商店里的 `name.en` 最多 24 个字符，`desc.en` 最多 80 个
+- 没写英文的键照常用原来的，可以只翻译一部分。`set.en` 按键名逐项替换。`menu.en`、`ui.en`、`about.en`、`note.en`、`news.en` 写了一条，就整组改用英文的
+- 商店里的 `name.en` 最多 24 个字符，`desc.en` 最多 80 个字符。
+- `about` / `note` / `news` 的中文可省略后缀或写 `.zh`。同一个键混写时，按清单中的出现顺序合并为一组，共用中文行数上限。英文用 `.en`，每个有英文的键至少要有一行中文，中英文行数可以不同。其他语言后缀（如 `about.ja`）会报错，即使值为空。
+- 这三个键每行去掉首尾空白后，中文分别最多 200 / 160 / 160 字，英文分别最多 360 / 280 / 280 个字符。每行不能为空，原始值不能含控制字符、双向文本控制符、行分隔符或段落分隔符。
 - 脚本从环境变量 `DESKGLAZE_LANG` 得到当前语言（`zh` 或 `en`），旧版本没有这个变量
 
 <details>
