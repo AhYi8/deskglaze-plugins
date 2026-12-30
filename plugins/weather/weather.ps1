@@ -8,11 +8,16 @@ if (!$city.Trim()) { '填写城市'; '==='; 'title 天气'; 'text 在插件设�
 
 # 城市的经纬度记在数据目录里，不用每次都查
 $inv = [Globalization.CultureInfo]::InvariantCulture
+$city = $city.Trim()
 $save = Join-Path $env:DESKGLAZE_DATA 'place.json'
 $spot = $null
 if (Test-Path $save) { $spot = Get-Content $save -Raw -Encoding UTF8 | ConvertFrom-Json }
 if (!$spot -or $spot.city -ne $city -or $spot.lang -ne $env:DESKGLAZE_LANG) {
-    $r = Invoke-RestMethod ('https://geocoding-api.open-meteo.com/v1/search?count=1&language=' + $(if ($zh) { 'zh' } else { 'en' }) + '&name=' + [Uri]::EscapeDataString($city)) -TimeoutSec 10
+    $geo = 'https://geocoding-api.open-meteo.com/v1/search?count=1&language=' + $(if ($zh) { 'zh' } else { 'en' }) + '&name='
+    $r = Invoke-RestMethod ($geo + [Uri]::EscapeDataString($city)) -TimeoutSec 8
+    if (!$r.results -and $city -match '^(.{2,})市$') {
+        $r = Invoke-RestMethod ($geo + [Uri]::EscapeDataString($Matches[1].TrimEnd())) -TimeoutSec 8
+    }
     if (!$r.results -and !$zh) { 'City not found'; '==='; 'title Weather'; "text Could not find $($city -replace '[|"]'), check the spelling"; exit }
     if (!$r.results) { '找不到城市'; '==='; 'title 天气'; "text 没有找到「$($city -replace '[|"]')」，换个写法试试，比如去掉「市」"; exit }
     $spot = [pscustomobject]@{ city = $city; lang = $env:DESKGLAZE_LANG; name = $r.results[0].name; lat = $r.results[0].latitude; lon = $r.results[0].longitude }
@@ -61,6 +66,8 @@ $hour = ($k | ForEach-Object { $w.hourly.time[$_].Substring(11, 2) }) -join ','
 'gap'
 $week = if ($zh) { '周日', '周一', '周二', '周三', '周四', '周五', '周六' } else { 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat' }
 for ($n = 0; $n -lt $d.time.Count; $n++) {
-    $day = if ($n -eq 0) { $word[5] } else { $week[[int][datetime]::ParseExact($d.time[$n], 'yyyy-MM-dd', $inv).DayOfWeek] }
-    "cell $day | icon=w$($d.weather_code[$n]) right=`"$(T $d.temperature_2m_max[$n])`" sub=`"$(T $d.temperature_2m_min[$n])`""
+    $date = [datetime]::ParseExact($d.time[$n], 'yyyy-MM-dd', $inv)
+    $day = if ($n -eq 0) { $word[5] } elseif ($n -eq 1) { if ($zh) { '明天' } else { 'Tomorrow' } } else { $week[[int]$date.DayOfWeek] }
+    $day += '  ' + $date.ToString('M/d', $inv)
+    "cell $day | cols=3 icon=w$($d.weather_code[$n]) right=`"$(T $d.temperature_2m_max[$n])`" sub=`"$(T $d.temperature_2m_min[$n])`""
 }

@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 
 Add-Type -TypeDefinition @"
@@ -9,6 +9,24 @@ using System.Text;
 
 public static class DgSlotProbe {
     public delegate bool EnumProc(IntPtr hWnd, IntPtr lParam);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool QueryFullProcessImageNameW(IntPtr process, uint flags, StringBuilder path, ref uint size);
+    [DllImport("kernel32.dll")]
+    private static extern bool CloseHandle(IntPtr handle);
+
+    // Process.Path may require VM read access even for a simple image name.
+    public static string ImagePath(uint pid) {
+        var h = OpenProcess(0x1000, false, pid); // PROCESS_QUERY_LIMITED_INFORMATION
+        if (h == IntPtr.Zero) return null;
+        try {
+            var path = new StringBuilder(32768);
+            uint size = (uint)path.Capacity;
+            return QueryFullProcessImageNameW(h, 0, path, ref size) ? path.ToString() : null;
+        } finally { CloseHandle(h); }
+    }
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     public static extern IntPtr FindWindowW(string lpClassName, string lpWindowName);
@@ -112,12 +130,17 @@ if ($argus.Name -notin @('argus-admin', 'argus')) {
     exit 1
 }
 
-$exePath = $null
-try { $exePath = $argus.Path } catch {}
-if ([string]::IsNullOrWhiteSpace($exePath)) {
-    [Console]::Error.WriteLine("cannot read executable path for $($argus.Name) (PID $otherPid); check elevation level")
+function Show-ArgusHelp {
+    if (!$env:DESKGLAZE_LANG -or $env:DESKGLAZE_LANG -eq 'zh') {
+        [Console]::Error.WriteLine('无法自动重新挂接 Argus。请保持 DeskGlaze 运行，在 Argus 中关闭再打开任务栏监控，或重启 Argus。')
+    } else {
+        [Console]::Error.WriteLine('Cannot reconnect Argus automatically. With DeskGlaze running, toggle the taskbar monitor off and on in Argus or restart Argus.')
+    }
     exit 1
 }
+$exePath = [DgSlotProbe]::ImagePath($otherPid)
+if ([string]::IsNullOrWhiteSpace($exePath)) { try { $exePath = $argus.Path } catch {} }
+if ([string]::IsNullOrWhiteSpace($exePath) -or [IO.Path]::GetFileName($exePath) -ne "$($argus.Name).exe") { Show-ArgusHelp }
 
 $exeDir = Split-Path -Path $exePath -Parent
 $launcher = Join-Path $exeDir 'argus-launcher.exe'
@@ -158,10 +181,10 @@ function Invoke-ArgusCim([string]$Path, [string]$WorkDir) {
 }
 
 try {
-    Stop-Process -Id $argus.Id -Force -ErrorAction Stop
+    if ($argus.HasExited -or [DgSlotProbe]::FindChildPid($dgTray, 'ArgusTaskbarMonitor', 'Argus', $false) -ne 0) { exit 0 }
+    Stop-Process -InputObject $argus -Force -ErrorAction Stop
 } catch {
-    [Console]::Error.WriteLine("failed to stop $($argus.Name) (PID $($argus.Id)): $($_.Exception.Message)")
-    exit 1
+    Show-ArgusHelp
 }
 
 try {
