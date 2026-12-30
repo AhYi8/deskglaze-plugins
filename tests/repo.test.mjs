@@ -38,9 +38,21 @@ test('模板复制到别处就能用，打出来的包能通过检查', t => {
   execFileSync('node', ['tools/package.mjs', 'v1.0.0'], { cwd: d });
   assert.deepEqual(inspect('sample-weather', '1.0.0', fs.readFileSync(path.join(d, 'dist/sample-weather-1.0.0.zip'))).errs, []);
   assert.throws(() => execFileSync('node', ['tools/package.mjs', 'v1.0.1'], { cwd: d, stdio: 'pipe' }));
+  const iniFile = path.join(d, 'plugin.ini'), packer = path.join(d, 'tools/package.mjs');
+  const withSound = fs.readFileSync(iniFile, 'utf8') + '\npermissions=sound\n';
+  fs.writeFileSync(iniFile, withSound);
+  assert.throws(() => execFileSync('node', ['tools/package.mjs'], { cwd: d, stdio: 'pipe' }), e => /api=11/.test(String(e.stderr)));
+  fs.writeFileSync(iniFile, withSound.replace('api=10', 'api=11'));
+  fs.writeFileSync(packer, fs.readFileSync(packer, 'utf8').replace('const FILES = [', "const FILES = ['bell.wav', "));
+  fs.writeFileSync(path.join(d, 'bell.wav'), Buffer.from('RIFF'));
+  execFileSync('node', ['tools/package.mjs'], { cwd: d });
+  const sound = inspect('sample-weather', '1.0.0', fs.readFileSync(path.join(d, 'dist/sample-weather-1.0.0.zip')));
+  assert.deepEqual(sound.errs, []);
+  assert.ok(sound.files.some(f => f.name === 'bell.wav'));
+  assert.deepEqual(sound.meta.permissions, ['sound']);
 });
 
-test('API 10 examples, template, official provider and permission schema stay aligned', () => {
+test('API 11 SDK, examples, template, official provider and permission schema stay aligned', () => {
   const read = file => fs.readFileSync(path.join(root, file), 'utf8');
   const sdk = read('sdk/deskglaze.d.ts');
   assert.equal(read('template/deskglaze.d.ts'), sdk);

@@ -15,7 +15,7 @@ const files = FILES.flatMap(name => {
   const p = path.join(root, name === 'LICENSE.txt' ? 'LICENSE' : name);
   if (!fs.existsSync(p) || !fs.lstatSync(p).isFile()) { errs.push(`没有 ${name}`); return []; }
   bad(!/^(?!\.)[A-Za-z0-9_.-]{1,64}(?<!\.)$/.test(name), `${name}：文件名只能用字母、数字、-、_ 和 .`);
-  bad(!/\.(ini|js|ps1|py|lua|txt|json|md|svg|png|jpg|ico|html|css|zip)$/i.test(name), `${name}：不支持这种文件`);
+  bad(!/\.(ini|js|ps1|py|lua|txt|json|md|svg|png|jpg|ico|html|css|zip|wav|mp3|ogg)$/i.test(name), `${name}：不支持这种文件`);
   const data = fs.readFileSync(p);
   return [{ name, data }];
 }).sort((a, b) => a.name < b.name ? -1 : 1);
@@ -28,12 +28,16 @@ if (rawIni) {
 }
 const get = k => ini.replace(/^\ufeff/, '').split(/\r?\n/).find(l => l.startsWith(k + '='))?.slice(k.length + 1).trim() ?? '';
 for (const k of ['name', 'desc', 'author', 'version', 'api']) bad(!get(k), `plugin.ini 缺少 ${k}=`);
+const permissions = get('permissions').split(',').map(p => p.trim());
+if (permissions.some(p => ['sound', 'calendar', 'spectrum'].includes(p))) {
+  bad(!(Number(get('api')) >= 11), 'sound、calendar、spectrum 权限需要 api=11');
+}
 if (get('provides') || /^(command|instance|contribute|background|isolate)(\.\w+)?=/m.test(ini)) {
   bad(Number(get('api')) < 10, '公共扩展需 api=10');
 }
 if (get('provides')) {
   bad(get('provides') !== 'island-host', '未知的灵动岛提供者类型');
-  bad(get('js') && !get('permissions').split(',').map(p => p.trim()).includes('island'), 'JS 提供者需要 island 权限');
+  bad(get('js') && !permissions.includes('island'), 'JS 提供者需要 island 权限');
 }
 const v = get('version');
 bad(!/^(0|[1-9]\d{0,5})(\.(0|[1-9]\d{0,5})){2}$/.test(v), 'version 要写成 1.2.0 这样的三段');

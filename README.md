@@ -41,6 +41,7 @@
 - 脚本不能下载并执行其他代码，不能要求管理员权限，不能收集个人信息
 - 会联网的，在 `desc` 里写明连接哪个网站
 - 用了 `js=`、`look_`、`replaces=`、`control=` 或 `search=` 的，要写 `api=4`；用了 `layer` 或 `layout` 权限的写 `api=5`；用了 `icons=`、`icon_app=` 或 `icon_sys=` 的写 `api=6`；用了 `ipc` 权限的写 `api=7`；用了 `dock.items`、`bar.parts` 或 `desk.dock.poke` 的写 `api=8`；图层材质写 `api=9`，灵动岛提供者、原生扩展和多位置插件写 `api=10`。只声明真正用到的 `permissions`
+- 使用声音播放、日历或频谱时写 [`api=11`](docs/writing.md#api-11)，按需声明 `sound`、`calendar` 或 `spectrum`。音效放在插件根目录，支持单个不超过 4 MiB 的 WAV、MP3、OGG。
 - 能用内置变量做到的，不要启动脚本，更省资源
 
 ## 安全

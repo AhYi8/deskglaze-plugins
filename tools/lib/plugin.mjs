@@ -4,15 +4,16 @@ import path from 'node:path';
 import { NAME, ver } from './util.mjs';
 import { unpack } from './zip.mjs';
 
-const NEW_PERMS = ['bus', 'audio', 'clipboard', 'apps', 'files', 'wallpaper', 'island', 'notifications', 'manage', 'devices'];
-export const PERMS = ['net', 'run', 'window', 'media', 'layer', 'layout', 'ipc', ...NEW_PERMS];
+const API10_PERMS = ['bus', 'audio', 'clipboard', 'apps', 'files', 'wallpaper', 'island', 'notifications', 'manage', 'devices'];
+const API11_PERMS = ['sound', 'calendar', 'spectrum'];
+export const PERMS = ['net', 'run', 'window', 'media', 'layer', 'layout', 'ipc', ...API10_PERMS, ...API11_PERMS];
 /** 能力，按这个先后写进清单 */
 export const CAPS = ['js', 'run', 'external-open', 'control', 'replaces', 'search', 'theme', 'slot', 'icons'];
 /** 与主程序的 catalog.rs 相同。单个文件不另外限制，只看总共多少 */
 export const LIMIT = { zip: 24 << 20, total: 20 << 20, most: 20 };
 /** 图标压缩包解开后的上限，与主程序的 iconset.rs 相同 */
 const ICONS = { total: 128 << 20, most: 8192 }, IMAGE = /\.(png|jpe?g|webp|bmp|ico)$/i;
-const EXT = ['.jpg', '.ini', '.ps1', '.py', '.js', '.lua', '.txt', '.json', '.md', '.svg', '.png', '.html', '.css', '.ico'];
+export const PACKAGE_EXT = ['.jpg', '.ini', '.ps1', '.py', '.js', '.lua', '.txt', '.json', '.md', '.svg', '.png', '.html', '.css', '.ico', '.zip', '.wav', '.mp3', '.ogg'];
 /** Windows 把这些当设备，不管后面跟什么扩展名 */
 const DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i;
 /** 决定插件能做什么的键：写两遍或按语言分开写，不同版本的程序可能读出不同的结果 */
@@ -114,14 +115,15 @@ export function describe(lines, bad = m => { throw new Error(m); }) {
   return { name: t('name'), desc: t('desc'), about: prose('about'), notes: prose('note'), news: prose('news'), author: get('author'), tag: get('tag'), version: get('version'), api: /^\d{1,4}$/.test(get('api')) ? Number(get('api')) : 0, permissions: perms(get('permissions')), capabilities: CAPS.filter(c => on[c]), entry: { js: get('js'), run: get('run') }, risky };
 }
 
-/** 目录插件、独立作者安装包共用 API 10 规则。 */
+/** 目录插件、独立作者安装包共用扩展和权限的最低 API 版本规则。 */
 export function extensions(lines, bad, { legacyIsland = false } = {}) {
   const get = key => lines.find(l => l.k === key && !l.lang)?.v || '';
   const perms = get('permissions').split(',').map(p => p.trim());
   const provider = get('provides') === 'island-host';
   const single = ['provides', 'background', 'isolate'];
   const keys = [...single, 'instance', 'command', 'contribute'];
-  if (Number(get('api') || 0) < 10 && (perms.some(p => NEW_PERMS.includes(p)) || lines.some(l => keys.includes(l.k)))) bad('新权限或扩展点需要 api=10');
+  if (Number(get('api') || 0) < 11 && perms.some(p => API11_PERMS.includes(p))) bad('sound、calendar、spectrum 权限需要 api=11');
+  if (Number(get('api') || 0) < 10 && (perms.some(p => API10_PERMS.includes(p)) || lines.some(l => keys.includes(l.k)))) bad('新权限或扩展点需要 api=10');
   if (get('provides') && !provider) bad('provides 仅支持 island-host');
   if (provider && (get('slot') || get('js') && !perms.includes('island'))) bad('灵动岛不支持插槽，JS 提供者需声明 island 权限');
   if (!provider && !legacyIsland && lines.some(l => /^(flash|opt)_/.test(l.k))) bad('灵动岛选项需要 provides=island-host');
@@ -164,7 +166,7 @@ export function inspect(id, version, zip) {
   let files; try { files = unpack(zip, LIMIT); } catch (e) { return { errs: [e.message] }; }
   for (const { name } of files) {
     if (!NAME.test(name) || DEVICE.test(name)) bad(`${name}：文件名不行。只能放在最外层，用字母、数字、-、_ 和 .`);
-    else if (![...EXT, '.zip'].includes(path.extname(name).toLowerCase())) bad(`${name}：不支持这种文件`);
+    else if (!PACKAGE_EXT.includes(path.extname(name).toLowerCase())) bad(`${name}：不支持这种文件`);
   }
   const m = files.find(f => f.name === 'plugin.ini');
   if (!m) return { errs: [...errs, '最外层没有 plugin.ini'] };

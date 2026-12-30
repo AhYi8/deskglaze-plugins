@@ -2,13 +2,14 @@
 
 [简体中文](writing.md) · **English**
 
-**New to plugins? Start with the water counter below.** All you need is Notepad and an installed copy of DeskGlaze. Once you see **0 cups** in the top bar, use the table to find the features you need. This guide covers API 10. Older plugins continue to run with their declared API version.
+**New to plugins? Start with the water counter below.** All you need is Notepad and an installed copy of DeskGlaze. Once you see **0 cups** in the top bar, use the table to find the features you need. This guide covers API 11. Older plugins continue to run with their declared API version.
 
 ## Find a task
 
 | I want to | Start here | Code to adapt |
 | --- | --- | --- |
 | Run my first plugin | [Show some text](#step-1-show-some-text) · [Count clicks](#step-2-count-a-cup-with-each-click) | [Weather template](../template) |
+| Play sounds, animate layers, schedule tasks or inspect resources | [API 11](#api-11) | [TypeScript definitions](../sdk/deskglaze.d.ts) |
 | Let users change colors, options and language | [Configuration and settings](#configuration-and-settings) | [Official island settings](https://github.com/perfree/deskglaze-island/blob/main/plugin.ini) |
 | Handle clicks, save data or call a web API | [JavaScript basics](#javascript-basics) · [Permissions](#permissions) | [Interactive demo](../plugins/js-demo) |
 | Appear in the top bar, Dock and Control Center | [Placement and commands](#placement-and-commands) | [Workbench](../examples/plugins/workbench) |
@@ -152,6 +153,7 @@ If you specify both `js` and `run`, versions with JavaScript support prefer `js`
 | 6 / 7 | 6 adds icon packs. 7 adds local process communication and more input events. |
 | 8 / 9 | 8 adds multi-monitor support and Dock item positions. 9 adds layer materials and colors with transparency. |
 | 10 | Island providers, multiple placements, commands, multiple instances, plugin services, dedicated processes and additional native APIs |
+| 11 | [Sounds, TTS, spectrum, events, drops, animation, schedules, binary I/O, streams, service discovery and resource monitoring](#api-11) |
 
 ### plugin.ini
 
@@ -390,7 +392,8 @@ permissions=net,media
 | `ipc` | Use local messages and named pipes. |
 | `island` | Let the active JavaScript island provider read public activities, render the island and change focus. Publishers can skip this. |
 | `bus` | Broadcast events or provide services to approved callers while running. |
-| `audio`, `devices` | Control output and microphone audio (`audio`) or wireless devices (`devices`). |
+| `audio`, `devices` | Control audio output with `audio`. Use `devices` for the microphone, radios and brightness. |
+| `sound`, `spectrum`, `calendar` | [API 11](#api-11) separates local playback and speech, five-band levels, and access to synced calendar events. |
 | `manage`, `apps` | Manage listed windows (`manage`) or applications (`apps`). |
 | `files`, `clipboard` | Access instance files and user-approved directories (`files`) or the system clipboard (`clipboard`). |
 | `wallpaper`, `notifications` | Access the wallpaper (`wallpaper`) or current notifications (`notifications`). |
@@ -423,7 +426,7 @@ load();
 - The response provides `ok`, `status`, `text()` and `json()`.
 - Use `https`. Plain `http` is limited to `localhost` and `127.0.0.1`.
 - Each request has a 15-second timeout, a 256 KB upload limit and a 1 MB response limit.
-- An object in `body` is serialized as JSON. Set `Content-Type` yourself in `headers`.
+- API 11 sends ArrayBuffer and typed array bodies as bytes. Other objects are serialized as JSON. Set `Content-Type` yourself in `headers`.
 - Handle network failures and timeouts with `try` and `catch`.
 
 ### Run a command
@@ -1041,6 +1044,85 @@ Use `#RRGGBB` or, from API 9, `#RRGGBBAA`. The last two digits set opacity from 
 
 ---
 
+## API 11
+
+Set `api=11` in `plugin.ini` to load these JavaScript extensions. List only the permissions you need on a single `permissions=` line. `desk.api` reports the host's highest supported API. A lower manifest version still selects the older runtime. Keep that version when your plugin uses only earlier features. Full signatures are in the [SDK](../sdk/deskglaze.d.ts).
+
+### Play your first sound
+
+Create two UTF-8 files in `%APPDATA%\DeskGlaze\plugins\bell-check\`. Enable the plugin and click **Listen** in the top bar to play a Windows system sound. No audio file is required.
+
+**plugin.ini**
+
+```ini
+name=Sound check
+version=1.0.0
+api=11
+js=main.js
+permissions=sound
+```
+
+**main.js**
+
+```js
+desk.bar({text:'Listen', act:'preview'})
+desk.on('act', async ({act}) => {
+  if (act === 'preview') {
+    try { await desk.sound.beep('info') }
+    catch (error) { console.error(String(error)) }
+  }
+})
+```
+
+To use a custom sound, put `bell.wav` in the plugin root and include it in the template's `FILES` list when packaging. Replace `await desk.sound.beep('info')` with the following two lines.
+
+```js
+const sound = await desk.sound.play('bell.wav', {volume:0.35})
+if (sound.id === 0) console.log('Playback is muted')
+```
+
+- Use WAV, MP3 or OGG files up to 4 MiB each. Decoding depends on Windows components. Volume ranges from 0 to 1. With `loop:true`, keep the handle and call `await sound.stop()` when done. Handles also expose `pause()`, `resume()` and `setVolume(v)`. `desk.sound.stopAll()` affects only this instance.
+- `desk.speech.speak(text, options)` uses the system voice, accepts up to 256 characters and returns the same kind of handle. Each instance can play four sounds at once and start up to eight per second. Check the plugin's sound switch, Do Not Disturb, full-screen mode and Windows sound scheme if you hear nothing.
+- `desk.notify({id:'break',title:'Take a break',sound:'bell.wav',actions:[{text:'OK',act:'ack'}]})` requests playback when the reminder appears. Up to three buttons send `act` events. Pass the complete content to `desk.notification.update(id, value)` or withdraw it with `dismiss(id)`. Sending a reminder needs no `notifications` permission. Adding a sound requires `sound`.
+
+### Choose an API
+
+| Task | Permission | Calls and limits |
+| --- | --- | --- |
+| Animate a layer | `layer` | Create the layer first. Use `desk.layer.animate('card',{x:60,scale:1,opacity:1,rotate:0},{duration:300,easing:'spring'})` with milliseconds and degrees. Use `desk.animation.sprite` for a sprite sheet and `desk.animation.cancel('card')` to stop. |
+| Read an image | None | `await desk.image.load('icon.png',128,128)` returns dimensions and premultiplied BGRA pixels. Input is limited to 4 MiB and output to 512 pixels per side. |
+| Binary files and drops | `files` | `desk.files.readBytes(name)` and `writeBytes(name, bytes)` access instance data, up to 1 MiB per file. Subscribe to `drop` and use `readDropped(file.id)` before the next drop or unload. A layer also needs `layer` and `acceptDrop:['files']`. |
+| Network | `net` | `fetch` accepts binary bodies and provides `response.arrayBuffer()`. `desk.net.webSocket(url, handlers)` sends text and receives text or ArrayBuffer. `desk.net.sse(url, handlers)` joins multiline data. Use WSS, HTTPS or localhost. Limit two streams per instance and 64 KiB per message. Call `close()` when done. |
+| Schedules | None | `desk.schedule.at(id, unixMs, fn)`, `daily(id,'09:30',fn)` and `weekly(id,[1,3,5],'09:30',fn)` share one timer for up to 64 tasks. Times are local and Sunday is 0. Rebind callbacks with `restore(id, fn)` on load. Tasks cannot wake the app. A missed task runs once on restoration unless you pass `{missed:'skip'}` and it is at least one minute late. |
+| Structured storage | None | Create `const tasks=desk.db.table('tasks')`. Use `tasks.put({id:1,done:false})`, `tasks.query({done:false})`, `get(id)`, `remove(id)` and `clear()`. Each table holds up to 4096 rows. Tables, schedules and ordinary storage share 1 MiB. |
+| Translate text | None | Register `desk.i18n.register({zh:{hi:'你好，{name}'},en:{hi:'Hello, {name}'}})`. Look up `desk.i18n.t('hi',{name:'Ada'})`. Missing entries fall back to English, then the key. |
+| Calendar | `calendar` | `desk.calendar.events(from,to)` reads synced events in Unix milliseconds. The default range is seven days, the maximum is 366 days and results stop at 128 events. Listen for `calendar.changed`. |
+| Volume and brightness | `audio`, `devices` | `desk.audio.sessions()` and `desk.audio.setSession(id,{volume,mute})` require `audio`. `desk.devices.brightness(value?)` needs `devices`. Levels range from 0 to 1. |
+
+### Subscribe and release resources
+
+To sample five frequency bands while an existing panel is open, declare `permissions=spectrum`. This displays the peak level in the top bar.
+
+```js
+let off
+desk.on('show', () => {
+  off ??= desk.media.onSpectrum(bands => {
+    desk.bar({text:Math.round(100 * Math.max(...bands)) + '%'})
+  })
+})
+desk.on('hide', () => { off?.(); off = undefined })
+```
+
+The host delivers up to about 15 spectrum updates per second, skips unchanged values and suspends delivery in full-screen or battery saver mode. Subscribe to the following events with `desk.on(name, fn)` and call the returned function to unsubscribe.
+
+- No extra permission is needed for `system.lock`, `system.unlock`, `system.suspend`, `system.resume`, `fullscreen.changed` or `idle.changed`.
+- `window` grants `app.started` and `app.closed`, based on an app's first and last visible windows. `layout` grants `dock.itemClicked` and `dock.itemHovered`.
+- `devices` grants `device.connected` and `device.disconnected`. `clipboard` grants `clipboard.changed`, which carries no clipboard contents.
+
+Open a running JS plugin's details to inspect timers, queued work, layers, streams and sounds. Close your panel and check that unused resources have been released. JS CPU measures callback time as a fraction of one core. Heap usage covers QuickJS allocations. Use system tools for native decoding, background workers and GPU memory.
+
+---
+
 ## Native APIs
 
 **Start with a call that needs no permission.** Change `api` to `10` in the step 2 manifest and replace `main.js` with the code below. It reads memory usage on load and whenever you open the panel.
@@ -1164,6 +1246,35 @@ desk.plugins.call('weather-demo', 'temperature')
 ```
 
 Enable the weather plugin first, then the clock. The clock should show **Temperature 26°**. Broadcasts reach only running listeners, so query once at startup. For private data, restrict the service to named callers and validate arguments. See [Workbench](../examples/plugins/workbench) and its [subscriber](../examples/plugins/workbench-client).
+
+### Discover services and handle reloads
+
+Set both manifests above to `api=11` and keep `permissions=bus`. Replace the provider's existing `expose` call with the following code. The fourth argument sets the service version.
+
+```js
+const release = desk.plugins.expose('temperature', ['clock-demo'], () => 26, 2)
+release.ready.catch(console.error)
+```
+
+In `clock-demo`, keep `show` and the broadcast listener. Replace the direct `desk.plugins.call` with this code. Start the clock first, then enable and disable the weather plugin to check that the display follows the service status.
+
+```js
+let revision = 0
+async function refresh() {
+  const stamp = ++revision
+  try {
+    const service = await desk.plugins.connect('temperature', 2, 'weather-demo')
+    const temp = await service.call()
+    if (stamp === revision) show(temp)
+  } catch {
+    if (stamp === revision) desk.bar({text:'Weather service unavailable'})
+  }
+}
+desk.on('plugins.changed', refresh)
+refresh()
+```
+
+`desk.plugins.discover('temperature', 2)` lists online services at version 2 or higher that allow the calling instance. A connection binds to a provider and the resolved version. Reconnect after a change. Each instance can register 32 services with up to 32 callers each. Up to 16 calls can be pending and each times out after five seconds. Call `await release()` to unpublish.
 
 ### Talk to a local program
 
