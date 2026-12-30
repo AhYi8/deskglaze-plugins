@@ -8,6 +8,58 @@ if ($argus -notmatch '(?s)Add-Type -TypeDefinition @"\r?\n(.+?)\r?\n"@') { throw
 Add-Type -TypeDefinition $Matches[1]
 if ([DgSlotProbe]::ImagePath($PID) -ne (Get-Process -Id $PID).Path) { throw 'Wrong image path' }
 if ([DgSlotProbe]::ImagePath(0)) { throw 'Invalid PID resolved' }
+if ([DgSlotProbe]::RequestRefresh($PID)) { throw 'Not a monitor process' }
+if ([DgSlotProbe]::RequestRefresh(0)) { throw 'Invalid owner' }
+
+# Give this test process a hidden control window, without installing Argus.
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class TestMonitor {
+    private const string Class = "ArgusTaskbarMonitorControl";
+    private delegate IntPtr Proc(IntPtr h, uint m, IntPtr w, IntPtr l);
+    [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+    private struct WndClass {
+        public uint style;
+        public Proc proc;
+        public int clsExtra, wndExtra;
+        public IntPtr instance, icon, cursor, background;
+        public string menu, name;
+    }
+    [DllImport("user32.dll")] private static extern IntPtr DefWindowProcW(IntPtr h, uint m, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] private static extern ushort RegisterClassW(ref WndClass wc);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern bool UnregisterClassW(string c, IntPtr instance);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern IntPtr CreateWindowExW(uint ex, string c, string name, uint style,
+        int x, int y, int w, int h, IntPtr parent, IntPtr menu, IntPtr instance, IntPtr param);
+    [DllImport("user32.dll")] private static extern bool DestroyWindow(IntPtr h);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern uint RegisterWindowMessageW(string name);
+    [DllImport("user32.dll")] private static extern bool PeekMessageW(IntPtr msg, IntPtr h, uint min, uint max, uint remove);
+    [DllImport("kernel32.dll")] private static extern IntPtr GetModuleHandleW(IntPtr name);
+    private static readonly IntPtr instance = GetModuleHandleW(IntPtr.Zero);
+    private static readonly Proc procedure = DefWindowProcW;
+    public static IntPtr Create() {
+        var wc = new WndClass { name = Class, proc = procedure, instance = instance };
+        if (RegisterClassW(ref wc) == 0) throw new Exception("RegisterClass failed");
+        return CreateWindowExW(0, Class, "Argus", 0x80000000, 0, 0, 1, 1, IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
+    }
+    public static bool Received(IntPtr window) {
+        uint msg = RegisterWindowMessageW("TaskbarCreated");
+        IntPtr buffer = Marshal.AllocHGlobal(64);
+        try { return msg != 0 && PeekMessageW(buffer, window, msg, msg, 1); }
+        finally { Marshal.FreeHGlobal(buffer); }
+    }
+    public static void Close(IntPtr window) {
+        DestroyWindow(window);
+        UnregisterClassW(Class, instance);
+    }
+}
+'@
+$window = [TestMonitor]::Create()
+try {
+    if ($window -eq [IntPtr]::Zero) { throw 'Failed to create hidden test monitor' }
+    if ([DgSlotProbe]::RequestRefresh([uint32]::MaxValue) -or [TestMonitor]::Received($window)) { throw 'Wrong owner' }
+    if (![DgSlotProbe]::RequestRefresh($PID) -or ![TestMonitor]::Received($window)) { throw 'Monitor did not receive TaskbarCreated' }
+} finally { [TestMonitor]::Close($window) }
 
 function Invoke-RestMethod($Uri, $TimeoutSec) {
     if ($Uri.StartsWith('https://geocoding-api.open-meteo.com/')) {

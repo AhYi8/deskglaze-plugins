@@ -34,6 +34,26 @@ public static class DgSlotProbe {
     [DllImport("user32.dll")]
     public static extern bool EnumWindows(EnumProc lpEnumFunc, IntPtr lParam);
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint RegisterWindowMessageW(string name);
+    [DllImport("user32.dll")]
+    private static extern bool PostMessageW(IntPtr h, uint msg, IntPtr wParam, IntPtr lParam);
+
+    // Only notify this monitor's control window. Broadcasting TaskbarCreated
+    // would also tell every unrelated tray app to rebuild its icons.
+    public static bool RequestRefresh(uint owner) {
+        uint msg = RegisterWindowMessageW("TaskbarCreated");
+        if (owner == 0 || msg == 0) return false;
+        bool sent = false;
+        EnumWindows((h, lp) => {
+            if (PidOf(h) == owner && ClassOf(h) == "ArgusTaskbarMonitorControl") {
+                sent = PostMessageW(h, msg, IntPtr.Zero, IntPtr.Zero);
+            }
+            return !sent;
+        }, IntPtr.Zero);
+        return sent;
+    }
+
     [DllImport("user32.dll")]
     public static extern bool EnumChildWindows(IntPtr hWndParent, EnumProc lpEnumFunc, IntPtr lParam);
 
@@ -113,12 +133,13 @@ if ($dgTray -eq [IntPtr]::Zero) { exit 0 }
 
 $onDg = $false
 $otherPid = [uint32]0
+$otherTray = [IntPtr]::Zero
 foreach ($tray in [DgSlotProbe]::FindAllTrays()) {
     if ($tray -eq $dgTray) {
         if ([DgSlotProbe]::FindChildPid($tray, 'ArgusTaskbarMonitor', 'Argus', $false) -ne 0) { $onDg = $true }
     } elseif ($otherPid -eq 0) {
         $p = [DgSlotProbe]::FindChildPid($tray, 'ArgusTaskbarMonitor', 'Argus', $true)
-        if ($p -ne 0) { $otherPid = $p }
+        if ($p -ne 0) { $otherPid = $p; $otherTray = $tray }
     }
 }
 if ($onDg -or $otherPid -eq 0) { exit 0 }
@@ -138,6 +159,18 @@ function Show-ArgusHelp {
     }
     exit 1
 }
+
+# Newer Argus versions can find the new host themselves, including when
+# elevated. Only older monitors still attached to the old tray need a restart.
+if ([DgSlotProbe]::RequestRefresh($otherPid)) {
+    for ($i = 0; $i -lt 20; $i++) {
+        Start-Sleep -Milliseconds 100
+        if ([DgSlotProbe]::FindChildPid($dgTray, 'ArgusTaskbarMonitor', 'Argus', $false) -eq $otherPid) { exit 0 }
+    }
+}
+if ([DgSlotProbe]::FindWindowW('Shell_TrayWnd', $null) -ne $dgTray -or
+    [DgSlotProbe]::FindChildPid($otherTray, 'ArgusTaskbarMonitor', 'Argus', $true) -ne $otherPid) { exit 0 }
+
 $exePath = [DgSlotProbe]::ImagePath($otherPid)
 if ([string]::IsNullOrWhiteSpace($exePath)) { try { $exePath = $argus.Path } catch {} }
 if ([string]::IsNullOrWhiteSpace($exePath) -or [IO.Path]::GetFileName($exePath) -ne "$($argus.Name).exe") { Show-ArgusHelp }
@@ -181,7 +214,8 @@ function Invoke-ArgusCim([string]$Path, [string]$WorkDir) {
 }
 
 try {
-    if ($argus.HasExited -or [DgSlotProbe]::FindChildPid($dgTray, 'ArgusTaskbarMonitor', 'Argus', $false) -ne 0) { exit 0 }
+    if ($argus.HasExited -or [DgSlotProbe]::FindChildPid($dgTray, 'ArgusTaskbarMonitor', 'Argus', $false) -ne 0 -or
+        [DgSlotProbe]::FindChildPid($otherTray, 'ArgusTaskbarMonitor', 'Argus', $true) -ne $otherPid) { exit 0 }
     Stop-Process -InputObject $argus -Force -ErrorAction Stop
 } catch {
     Show-ArgusHelp
