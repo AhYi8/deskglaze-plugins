@@ -1,6 +1,6 @@
 # 自动生成，不要手改
-ref=a5daf7c371f73913aea9bb7682040c18d7007a8f
-time=1798712486
+ref=22937e16e540377b40b761a1530da539cdd1ae0e
+time=1798718489
 top=island
 tag=效率
 tag.en=Productivity
@@ -593,20 +593,19 @@ file=touch-keyboard.ps1|ba8c175fe85925cf00d1459cc1eab60d8d323c8135ce8d3e05642631
 
 [volume-mixer]
 name=应用音量
-desc=分应用独立音量滑块与音频输出设备快切，不联网
+desc=原生低延迟分应用音量滑块与输出设备快切，纯本地不联网
 name.en=Volume Mixer
-desc.en=Per-app volume sliders and quick audio output switcher, works offline
+desc.en=Native low-latency per-app volume mixer and output switcher, offline
 author=li-debug-eng
 tag=系统
-version=1.1.0
-api=4
-permissions=run
+version=2.0.0
+api=11
+permissions=audio
 icon=icon.png|709d43c9b3944d1111afa3fc25924dc832985e1c923a2f617fd48087e6215b83|7281
 preview=preview.png|e6fe2d1ca898a73e39914ef174f83540041ad4026ec8b28f18273836d39ee888|78261
-file=README.md|a881e2a5edefba713ae7ad97d9365fdf9916a4930f748f6089912dbaed807d17|1142
-file=main.js|1c2534a2f54ffb47b2871abfcffa7ad5538352431f5859d022d4624e7367da2e|27787
-file=plugin.ini|467a27d7f1306e9abf3b029255b6b9c83b81b7ef2746e040023a5fcd0a20fc54|787
-file=vol.ps1|7edace8ee263250bc1ed84166b7c6da4515e0172dca3a05e1d8dc664d4d8f73f|26396
+file=README.md|7484f29dccb65e451af08dc4734c20c314a94304fa7b38ef2109ec5c7007cab5|2932
+file=main.js|6a0a4a4b89faf94fb0dfeedfa2346bed382660ee9032affbb776f255edfb3ad8|97730
+file=plugin.ini|2cb72e7809b409ab2fe916ef79ffcab76809986f24bc49088621daf3021b4ab0|1791
 
 [wallpaper]
 name=每日壁纸
