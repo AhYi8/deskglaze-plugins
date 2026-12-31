@@ -1,6 +1,6 @@
 # 自动生成，不要手改
-ref=ec90674e6d16ba6a19e240a1937d6b3faba3f5b4
-time=1798681086
+ref=dcdb3b7ca050369c7464a35fdf921d7678968089
+time=1798682589
 top=island
 tag=效率
 tag.en=Productivity
@@ -615,11 +615,11 @@ desc.en=Current weather and a six-day forecast from open-meteo.com
 author=perfree
 tag=生活
 run=1
-version=1.0.1
+version=1.0.2
 icon=icon.png|6406814fa0339ad298468cea30b65146912cc7aa0a66fc086a8b9dd298d945e4|4020
 preview=preview.jpg|d0c9ed9118d0d88f682c3c2b32c95d6e77a949a407971167e4d10d4da8fda9e7|28911
-file=plugin.ini|377d4fb381bad5ffbec948bfc203ca98b8f6cb941c8d624bed5695f090aaeb25|771
-file=weather.ps1|29679f6778176d806e7674bd7deab0066f73fc70e94df6d8ed11dfd233a3e2b7|5255
+file=plugin.ini|aada20416408f9a357f35488031f5caa65463b1f7f55a0596539f5780d696540|1152
+file=weather.ps1|03d94f6c3635c8b6e9d5878051cb3c5b402a093ab0bec30d9c488a5477a1eaa3|5894
 
 [world-clock]
 name=世界时钟
