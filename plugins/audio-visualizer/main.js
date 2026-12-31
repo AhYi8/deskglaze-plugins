@@ -869,13 +869,7 @@ function onSpectrum(d) {
   updateParticles(dt, bassCur, silent);
 
   if (silent) {
-    cur.fill(0); env1.fill(0); env2.fill(0); waveCur.fill(0); matrixPeak.fill(0);
-    bassCur = 0; peakCur = 0; particles.length = 0;
-    lastFrameAt = 0; prevBass = 0; kickCool = 0;
-    resetAutoState();
-    idleSettled = true;
-    energyActive = false;
-    settledWidgets.clear();
+    resetSpectrumState();
     renderAll(optBool('hide_idle', false), false, false);
     return;
   }
@@ -883,6 +877,28 @@ function onSpectrum(d) {
   idleSettled = false;
   if (energyActive || maxDelta >= 0.001) settledWidgets.clear();
   renderAll(false, false, true);
+}
+
+function resetSpectrumState() {
+  cur.fill(0); env1.fill(0); env2.fill(0); waveCur.fill(0); matrixPeak.fill(0);
+  bassCur = 0; peakCur = 0; particles.length = 0;
+  lastFrameAt = 0; prevBass = 0; kickCool = 0;
+  resetAutoState();
+  idleSettled = true;
+  energyActive = false;
+  settledWidgets.clear();
+}
+
+function detachAnchor(keepId) {
+  if (anchorMode() === 'free') return;
+  for (const m of activeWidgets()) {
+    if (m.id === keepId) continue;
+    const p = getPos(m);
+    setPosLocal(m.id, p.x, p.y);
+  }
+  desk.settings.anchor = 'free';
+  desk.set('anchor', 'free');
+  saveAllPos();
 }
 
 function calcLayoutKey() {
@@ -893,6 +909,7 @@ function syncSub(forceMount = false) {
   const active = activeWidgets();
   if (!active.length) {
     if (offSpec) { offSpec(); offSpec = null; subKey = ''; }
+    resetSpectrumState();
     layoutKey = calcLayoutKey();
     renderAll(true, false, false);
     return;
@@ -1030,11 +1047,9 @@ desk.on('layer', e => {
     return;
   }
   if (e.type === 'place' && Number.isFinite(e.x) && Number.isFinite(e.y)) {
-    savePos(e.name, e.x, e.y);
-    if (anchorMode() !== 'free') {
-      desk.settings.anchor = 'free';
-      desk.set('anchor', 'free');
-    }
+    setPosLocal(e.name, e.x, e.y);
+    if (anchorMode() !== 'free') detachAnchor(e.name);
+    else saveAllPos();
     desk.layer(e.name, { x: e.x, y: e.y });
     return;
   }
@@ -1065,11 +1080,11 @@ desk.on('layer', e => {
     desk.layer(e.name, { x: nx, y: ny });
   } else if (e.type === 'up' && drag && drag.id === e.name) {
     if (drag.moved) {
-      const p = positions[e.name];
-      if (p) savePos(e.name, p.x, p.y);
       if (anchorMode() !== 'free') {
-        desk.settings.anchor = 'free';
-        desk.set('anchor', 'free');
+        detachAnchor(e.name);
+      } else {
+        const p = positions[e.name];
+        if (p) savePos(e.name, p.x, p.y);
       }
     }
     drag = null;
