@@ -2,3 +2,7 @@
 island
 youtuan
 whitesur-icons
+dock-beats
+capybara
+colloid-icons
+weather
