@@ -1,4 +1,4 @@
-﻿param([string]$city = '', [string]$unit = 'C')
+﻿param([string]$city = '', [string]$unit = 'C', [string]$display = 'icon')
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
@@ -42,10 +42,24 @@ function Name($c) {
     }
 }
 function T($v) { '{0}°' -f [math]::Round($v) }
+function WeatherIcon($code, $day) {
+    switch ($code) {
+        0 { if ($day) { '☀️' } else { '🌙' } }
+        { $_ -in 1, 2 } { if ($day) { '⛅' } else { '☁️' } }
+        3 { '☁️' }
+        { $_ -in 45, 48 } { '🌫️' }
+        { $_ -in 56, 57, 66, 67 } { '🌨️' }
+        { $_ -in 51, 53, 55, 61, 63, 65, 80, 81, 82 } { '🌧️' }
+        { $_ -in 71, 73, 75, 77, 85, 86 } { '❄️' }
+        { $_ -in 95, 96, 99 } { '⛈️' }
+    }
+}
 $c = $w.current; $d = $w.daily
 $icon = 'w' + $c.weather_code + $(if ($c.is_day) { '' } else { 'n' })
 # 顶栏上带单位；面板里数字多，只写「°」
-"$(T $c.temperature_2m)$(if ($unit -eq 'F') { 'F' } else { 'C' }) $(Name $c.weather_code)"
+$temperature = "$(T $c.temperature_2m)$(if ($unit -eq 'F') { 'F' } else { 'C' })"
+$symbol = WeatherIcon $c.weather_code $c.is_day
+if ($display -eq 'text' -or !$symbol) { "$temperature $(Name $c.weather_code)" } else { "$symbol$temperature" }
 '==='
 $place = $spot.name -replace '[|"]'
 "title $place | right=`"$(if ($zh) { "$($c.time.Substring(11)) 更新" } else { "Updated $($c.time.Substring(11))" })`" act=refresh"

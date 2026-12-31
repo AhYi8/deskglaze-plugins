@@ -71,7 +71,7 @@ function Invoke-RestMethod($Uri, $TimeoutSec) {
     }
     if (!$Uri.StartsWith('https://api.open-meteo.com/v1/forecast?latitude=30.58&longitude=114.26&')) { throw "Unexpected URL $Uri" }
     return @{
-        current = @{ time = '2026-12-30T00:00'; temperature_2m = 10; apparent_temperature = 9; weather_code = 0; is_day = 0; wind_speed_10m = 1; relative_humidity_2m = 80 }
+        current = @{ time = '2026-12-30T00:00'; temperature_2m = 10; apparent_temperature = 9; weather_code = $mockCode; is_day = $mockDay; wind_speed_10m = 1; relative_humidity_2m = 80 }
         hourly = @{ time = @('2026-12-30T00:00') * 24; temperature_2m = @(10) * 24 }
         daily = @{ time = @('2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03','2027-01-04')
             weather_code = @(0) * 6; sunset = @('2026-12-30T18:10'); temperature_2m_min = @(-1) * 6; temperature_2m_max = @(13) * 6 }
@@ -86,9 +86,22 @@ try {
         $env:DESKGLAZE_LANG = $lang
         $cities = New-Object 'System.Collections.Generic.List[string]'
         $weather = Join-Path $plugins 'weather\weather.ps1'
-        $rows = @(& $weather '武汉市' | Where-Object { $_ -match '^cell .*cols=3 ' })
+        $mockCode = 0
+        $mockDay = 0
+        $result = @(& $weather '武汉市')
+        if ($result[0] -ne '🌙10°C') { throw "Incorrect night icon $($result[0])" }
+        $rows = @($result | Where-Object { $_ -match '^cell .*cols=3 ' })
         if ($rows.Count -ne 6 -or $rows[0] -notmatch '(今天|Today)  12/30 ' -or $rows[1] -notmatch '(明天|Tomorrow)  12/31 ' -or $rows[2] -notmatch '(周五|Fri)  1/1 ') { throw "Incorrect dates $rows" }
-        $null = & $weather '武汉市'
+        $mockDay = 1
+        $result = @(& $weather '武汉市' 'F')
+        if ($result[0] -ne '☀️10°F') { throw "Incorrect day icon or unit $($result[0])" }
+        $result = @(& $weather '武汉市' 'C' 'text')
+        if ($result[0] -notmatch '^10°C (晴|Clear)$') { throw "Incorrect description $($result[0])" }
+        foreach ($case in @(@(63,'🌧️'), @(75,'❄️'), @(95,'⛈️'), @(45,'🌫️'))) {
+            $mockCode = $case[0]
+            $result = @(& $weather '武汉市')
+            if ($result[0] -ne "$($case[1])10°C") { throw "Incorrect icon for $mockCode" }
+        }
         if (($cities -join ',') -ne '武汉市,武汉') { throw "Wrong lookup or cache $cities" }
     }
 } finally {
