@@ -10,8 +10,8 @@ const hostOk =
 if (!hostOk) {
   const isZh = desk.lang === 'zh';
   const msg = isZh
-    ? '当前 DeskGlaze 版本不支持此插件，请升级到支持 API 12 的版本（0.2.9+）'
-    : 'This DeskGlaze version does not support this plugin (requires API 12 / 0.2.9+)';
+    ? '当前 DeskGlaze 版本不支持此插件，请升级到支持 API 12 的版本（0.3.0+）'
+    : 'This DeskGlaze version does not support this plugin (requires API 12 / 0.3.0+)';
   desk.bar?.({ text: isZh ? '需升级' : 'Outdated', icon: 'E7BA' });
   desk.panel?.([
     { tag: 'title', text: isZh ? '音频可视化' : 'Audio Visualizer', right: 'API 12+' },
