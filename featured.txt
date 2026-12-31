@@ -6,3 +6,4 @@ dock-beats
 capybara
 colloid-icons
 weather
+mochi-icons
