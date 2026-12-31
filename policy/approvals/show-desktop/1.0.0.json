@@ -1,0 +1,13 @@
+{
+  "repositoryId": 1519103878,
+  "ownerId": 34746579,
+  "tagCommit": "4854867fa0f02537f6d2cff9656aee76280acc0d",
+  "version": "1.0.0",
+  "packageSha256": "a9901e25a0ca620874830bcaf79ed21cc37697a11327d7137ee0bda764b3be2f",
+  "iconSha256": "8fc76ac0c22038839b493db8501f2a920fa8a044fef995e31a28d88183407612",
+  "previewSha256": "720b56bb630e9f47f8297f3e912c76c6f8973e4706771a8f09fad65b1bf80667",
+  "capabilities": [
+    "js"
+  ],
+  "reviewedBy": "Codex"
+}
