@@ -889,12 +889,20 @@ function resetSpectrumState() {
   settledWidgets.clear();
 }
 
+function setFullWidthY(id, y) {
+  const prevX = positions[id]?.x;
+  const ry = Math.round(y * 10) / 10;
+  positions[id] = Number.isFinite(prevX) ? { x: prevX, y: ry } : { y: ry };
+}
+
 function detachAnchor(keepId) {
   if (anchorMode() === 'free') return;
+  const fullW = widthPct() >= 99.5;
   for (const m of activeWidgets()) {
     if (m.id === keepId) continue;
     const p = getPos(m);
-    setPosLocal(m.id, p.x, p.y);
+    if (m.wide && fullW) setFullWidthY(m.id, p.y);
+    else setPosLocal(m.id, p.x, p.y);
   }
   desk.settings.anchor = 'free';
   desk.set('anchor', 'free');
@@ -1047,7 +1055,8 @@ desk.on('layer', e => {
     return;
   }
   if (e.type === 'place' && Number.isFinite(e.x) && Number.isFinite(e.y)) {
-    setPosLocal(e.name, e.x, e.y);
+    if (meta.wide && widthPct() >= 99.5) setFullWidthY(e.name, e.y);
+    else setPosLocal(e.name, e.x, e.y);
     if (anchorMode() !== 'free') detachAnchor(e.name);
     else saveAllPos();
     desk.layer(e.name, { x: e.x, y: e.y });
@@ -1075,16 +1084,15 @@ desk.on('layer', e => {
       ny = clamp(ny, 0, Math.max(0, sh - h));
     }
     drag.moved = drag.moved || Math.abs(e.x - drag.mx) > 1 || Math.abs(e.y - drag.my) > 1;
-    const saveX = isFullW && Number.isFinite(positions[e.name]?.x) ? positions[e.name].x : nx;
-    setPosLocal(e.name, saveX, ny);
+    if (isFullW) setFullWidthY(e.name, ny);
+    else setPosLocal(e.name, nx, ny);
     desk.layer(e.name, { x: nx, y: ny });
   } else if (e.type === 'up' && drag && drag.id === e.name) {
     if (drag.moved) {
       if (anchorMode() !== 'free') {
         detachAnchor(e.name);
-      } else {
-        const p = positions[e.name];
-        if (p) savePos(e.name, p.x, p.y);
+      } else if (positions[e.name]) {
+        saveAllPos();
       }
     }
     drag = null;
