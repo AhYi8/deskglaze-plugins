@@ -174,6 +174,8 @@ If you specify both `js` and `run`, versions with JavaScript support prefer `js`
 | `cover_wheel=1`, `cover_player=1`, `cover_hide=1` | Enable scrolling to skip tracks, clicking a Dock cover to show the player, or hiding it when idle. All default to off. Users can select a local app for idle clicks. |  |
 | `anim=bars` | Volume bars in the top bar or on the island |  |
 | `stack=1` | Separate two parts of `text` with **two spaces** to stack them in smaller type and save width. Available since 0.2.4. Earlier releases show one line. |  |
+| `bar_font=13` | Menu bar font size in whole pixels (8–22). Two rows are limited by the bar height. Omit this key or set `bar_font_auto=1` to follow the bar. |  |
+| `bar_font_set` | Declare font controls with the same syntax as `set`, using `bar_font_set.en` for English. Hosts without per-plugin font support skip these controls. |  |
 | `lyrics=online` | If local lyrics are missing, send the song title and artist to QQ Music and lrclib.net. Also applies to the island. | Local only |
 | `provides=island-host` | Implement the [public island protocol v1](#public-island-protocol-v1). Start with the [minimal manifest](../examples/plugins/island-minimal) or [custom drawing example](../examples/plugins/island-custom). | |
 | `contribute` | A placement and name, such as `bar:load`, `dock:memory`, `island:status`, `control:monitor` or `layer:clock`. Use one line per placement. |  |

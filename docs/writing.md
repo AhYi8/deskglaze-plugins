@@ -173,6 +173,8 @@ desk.island(cups > 0 && cups < 8 ? {
 | `cover_wheel=1`、`cover_player=1`、`cover_hide=1` | Dock 封面可分别启用滚轮切歌、单击打开播放器和未播放时隐藏。未指定时维持原行为。空闲时要打开的本机应用由用户在设置中选择。 | |
 | `anim=bars` | 随音量跳动的音柱（顶栏、灵动岛） | |
 | `stack=1` | 顶栏上把 `text` 里用**两个空格**隔开的两段叠成上下两行小字，占的宽度少一半。0.2.4 起有效，更早的版本照常显示一行 | |
+| `bar_font=13` | 顶栏文字字号，整数 8–22 px。双行时按顶栏高度限制字号。省略或设 `bar_font_auto=1` 时跟随顶栏 | |
+| `bar_font_set` | 字号控件的写法与 `set` 相同，英文用 `bar_font_set.en`。不支持独立字号的主程序会忽略这些控件 | |
 | `lyrics=online` | 本地没有歌词时，把歌名和歌手发给 QQ 音乐和 lrclib.net 查询。启用后对灵动岛同样有效 | 只用本地 |
 | `provides=island-host` | 实现[公共灵动岛协议 v1](#公共灵动岛协议-v1)。从[最小配置](../examples/plugins/island-minimal)或[自绘示例](../examples/plugins/island-custom)开始。 | |
 | `contribute` | 位置和名称，如 `bar:load`、`dock:memory`、`island:status`、`control:monitor` 或 `layer:clock`，每种位置一行 | |
