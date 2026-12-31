@@ -1,6 +1,6 @@
 # 自动生成，不要手改
-ref=9d7ceafa5add325b576a76b57c1d0022382349cb
-time=1798684496
+ref=a5daf7c371f73913aea9bb7682040c18d7007a8f
+time=1798712486
 top=island
 tag=效率
 tag.en=Productivity
@@ -64,6 +64,19 @@ icon=icon.png|81ac5d947e313be893b8c634ce3f0d010f132bb6e173a98d4458597750301c7d|4
 preview=preview.jpg|f9436e71189796742c038c07ba32c56af6e74f9d71e56a26fbb5694cdc9c8dd1|40217
 file=ask.ps1|38046ad6a0279e34cceb82baa37aedd36130d8f07053e67c6033ae0cecc7da50|17613
 file=plugin.ini|8375c1c23f2b3fff1f7ff029c229024dd0941f94e3f23e14f81f8aa0b54cb13e|1013
+
+[audio-visualizer]
+name=音频可视化
+desc=监听系统音频频谱，7 种可视化（需 0.3.0+ / API 12）
+name.en=Audio Visualizer
+desc.en=7 desktop audio visualizers (requires DeskGlaze 0.3.0+ / API 12)
+author=AhYi8
+tag=影音
+version=1.0.0
+api=12
+permissions=spectrum,layer,media
+file=main.js|ff7fb6d5e126d7b49a653141c57680b26fc57f0145088b3c86e00f303e1fd716|43056
+file=plugin.ini|0558dc18fa00631fd3cfe44e11c43e43aeea700c93b4c92e3332f1236afc5935|3276
 
 [auto-theme]
 name=日夜模式
