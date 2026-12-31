@@ -1,0 +1,19 @@
+{
+  "repositoryId": 1515370174,
+  "ownerId": 34746579,
+  "tagCommit": "42eeb551ff8ac665d5d8c8faf9569f1818281e34",
+  "version": "2.0.0",
+  "packageSha256": "df5c1f1cb253fb1cdd890e0b1814933237f98c37e16a9982b7c07f4975d4f473",
+  "iconSha256": "9aa6734426b125f09335a40d7f85e0d461c29744e18f14caa4749280ff251f24",
+  "previewSha256": "861726aa5a584b3dfe262966cd234c31dd5c4a7e45604d792b5b1f5b8fe1bd49",
+  "capabilities": [
+    "net",
+    "media",
+    "layer",
+    "clipboard",
+    "calendar",
+    "spectrum",
+    "js"
+  ],
+  "reviewedBy": "Codex"
+}
