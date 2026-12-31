@@ -1,0 +1,14 @@
+{
+  "repositoryId": 1518428288,
+  "ownerId": 43266574,
+  "tagCommit": "fb294fbc40e8d86d7904b845cbce6d15ff5d775f",
+  "version": "1.0.0",
+  "packageSha256": "eefb018aa013b7aa3dcd61fc1b1e0fc64b9460022b46b5327977bacf55cea434",
+  "iconSha256": "5ed078180733277bdf4f32bc6b1cd362a5fefb9c9c1cfe2f1436df897254dd06",
+  "previewSha256": "839f1b13eb28e208461bb2f313ab2d72ca2cca8e2e8c9aa92d15bcded24645ea",
+  "capabilities": [
+    "audio",
+    "js"
+  ],
+  "reviewedBy": "Codex"
+}
