@@ -1,6 +1,6 @@
 # 自动生成，不要手改
-ref=dcdb3b7ca050369c7464a35fdf921d7678968089
-time=1798682589
+ref=9d7ceafa5add325b576a76b57c1d0022382349cb
+time=1798684496
 top=island
 tag=效率
 tag.en=Productivity
@@ -415,9 +415,10 @@ name.en=Network speed
 desc.en=Download and upload speed of the active network
 author=perfree
 tag=监控
+version=1.1.0
 icon=icon.png|984b5225eb4e5ca6333900aea25095d0dbf56ca9a09a9ae046600d43ccd7153c|4496
 preview=preview.jpg|cef861ef293e0224b9d1d56dce96d6db37c646105506771892cde3de1961934d|17492
-file=plugin.ini|8785e0d8b5c137dad2298e5d175266b7d7d428d509686183f24725eb521ba5d8|777
+file=plugin.ini|75daf8a2536444b356a7663f502a662c9232f339e5d773a188e24e8b3e8c5107|1347
 
 [pomodoro]
 name=番茄钟
