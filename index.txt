@@ -1,6 +1,6 @@
 # 自动生成，不要手改
-ref=a87817afbd78b452e297eba70026c4b5e5589130
-time=1798634569
+ref=ec90674e6d16ba6a19e240a1937d6b3faba3f5b4
+time=1798681086
 top=island
 tag=效率
 tag.en=Productivity
@@ -559,6 +559,23 @@ tag=监控
 icon=icon.png|3cb779364caddc65e6fe5a875c744b0dfdf5f197caf5a9dd42686cb23db6cbb5|4762
 preview=preview.jpg|501cab769ffc6cfcba5672895faa4162445d4219c4b3c21cd53a1cb0bd9810f5|16782
 file=plugin.ini|33a50b6f1f44b0a5de63efa4b23916d87630dffcdf479559d4ab86bb26ae6d35|319
+
+[virtual-keyboard]
+name=虚拟键盘
+desc=点击顶栏按钮打开 Windows 11 触摸键盘，不联网
+name.en=Virtual Keyboard
+desc.en=Open the Windows 11 touch keyboard from the top bar, offline
+author=YG
+tag=系统
+version=1.1.0
+api=4
+permissions=run
+icon=icon.png|9971394c37d3afc0e17f526f9f4bd02eea45aaa802e3118984d3f5e1dcfd13d0|7788
+preview=preview.jpg|1896edd163bacc464e19530ee1c0eef9c31a6618c5fa7cb007a3c91a6dc10be1|20207
+file=README.md|232c53edb0acd021b6b8c184f04332513907f21001d238df33f3118156a6a099|1050
+file=main.js|420ed0d38924681069867d05309f6e324c825f6e9c56dbb1a213b465103d4fe1|1136
+file=plugin.ini|fa1f684dbf170c5516c074e2df7310a94d2e4cbca4d1d8f046632dc45e500569|665
+file=touch-keyboard.ps1|ba8c175fe85925cf00d1459cc1eab60d8d323c8135ce8d3e05642631634c53f4|2422
 
 [volume-mixer]
 name=应用音量
